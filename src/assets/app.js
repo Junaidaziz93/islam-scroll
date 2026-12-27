@@ -408,11 +408,14 @@ function refresh() {
   })().finally(() => refreshing = null));
 }
 { // pull to refresh
-  let y0 = null, d = 0; const box = $('#ptr');
-  addEventListener('touchstart', e => { y0 = page === 'home' && scrollY <= 0 && !$('#layer').children.length ? e.touches[0].clientY : null; d = 0; }, { passive: true });
-  addEventListener('touchmove', e => { if (y0 == null) return; d = Math.max(0, Math.min(80, (e.touches[0].clientY - y0) * .45)); if (scrollY > 0) d = 0; box.style.height = d + 'px'; }, { passive: true });
-  addEventListener('touchcancel', () => { y0 = null; box.style.height = 0; });
-  addEventListener('touchend', async () => { if (y0 == null) return; y0 = null; if (d > 48) { box.style.height = '48px'; await refresh(); } box.style.height = 0; });
+  let y0 = null, d = 0, own = false; const box = $('#ptr'), can = () => page === 'home' && scrollY <= 0 && !$('#layer').children.length;
+  const pull = by => { d = scrollY > 0 ? 0 : Math.max(0, Math.min(80, by * .45)); box.style.height = d + 'px'; }, drop = async () => { if (d > 48) { d = 0; box.style.height = '48px'; await refresh(); } box.style.height = 0; };
+  addEventListener('touchstart', e => { y0 = can() ? e.touches[0].clientY : null; d = 0; own = true; }, { passive: true });
+  addEventListener('touchmove', e => { if (y0 == null) return; pull(e.touches[0].clientY - y0); }, { passive: true });
+  addEventListener('touchcancel', () => { y0 = null; own = false; box.style.height = 0; });
+  addEventListener('touchend', () => { own = false; if (y0 == null) return; y0 = null; drop(); });
+  /* A finger on YouTube's player is not reported to this page, so the phone tells how far it was pulled down; -1 = let go. */
+  let far = false; window.onPull = by => { if (own || Date.now() - lastTouch < 300) far = false; else if (by >= 0) { if (can()) { far = true; pull(by); } } else if (far) { far = false; drop(); } };
 }
 
 /* ---------- stories ---------- */

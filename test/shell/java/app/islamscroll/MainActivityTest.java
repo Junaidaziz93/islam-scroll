@@ -51,4 +51,16 @@ public class MainActivityTest {
     a.onActivityResult(MainActivity.PICK, Activity.RESULT_OK, new Intent().setData(src));
     for (int i = 0; i < 50; i++) { Thread.sleep(40); ShadowLooper.runUiThreadTasks(); String s = Shadows.shadowOf(a.web).getLastEvaluatedJavascript(); if (s != null && s.startsWith("onPhotosAdded([\"")) return; } fail();
   }
+  void touch(int action, float x, float y) { android.view.MotionEvent e = android.view.MotionEvent.obtain(0, 0, action, x, y, 0); a.web.onTouchEvent(e); e.recycle(); }
+  String said() { return Shadows.shadowOf(a.web).getLastEvaluatedJavascript(); }
+  @Test public void tellsOfPull() {
+    float d = a.getResources().getDisplayMetrics().density; a.web.evaluateJavascript("none", null);
+    touch(0, 100, 100); touch(2, 100, 100 + 8 * d); assertEquals("a small move is not a pull", "none", said());
+    touch(2, 100, 100 + 90 * d); assertEquals("window.onPull&&onPull(90)", said());
+    touch(1, 100, 100 + 90 * d); assertEquals("window.onPull&&onPull(-1)", said());
+    a.web.evaluateJavascript("none", null); touch(0, 100, 100); touch(2, 100 + 200 * d, 100 + 60 * d); touch(1, 100 + 200 * d, 100 + 60 * d); assertEquals("sideways", "none", said());
+    touch(0, 100, 400); touch(2, 100, 200); touch(1, 100, 200); assertEquals("upwards", "none", said());
+    a.web.scrollTo(0, 500); touch(0, 100, 100); touch(2, 100, 100 + 90 * d); touch(1, 100, 100 + 90 * d); assertEquals("not at the top", "none", said());
+    a.web.scrollTo(0, 0); ((MainActivity.Page) a.web).nudge(); a.new Bridge().nudge(); ShadowLooper.runUiThreadTasks(); assertEquals("its own touch is not a pull", "none", said());
+  }
 }

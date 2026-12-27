@@ -96,39 +96,41 @@ const reelNow = () => page === 'shorts' ? reels.list[reels.at] : null;
 const reelStep = d => { const b = reelBox(); b.scrollTo({ top: (reels.at + d) * b.clientHeight, behavior: 'smooth' }); };
 
 function reelNode(p) {
-  const pic = el('img'), hit = el('button', 'rh2'), bar = el('i', 'rb'), icon = el('span', 'rp2', svg('play')), stage = el('div', 'rs', pic);
+  const pic = el('img'), hit = el('button', 'rh2'), bar = el('i', 'rb'), icon = el('span', 'rp2', svg('play')), turn = el('i', 'spin rsp'), stage = el('div', 'rs', pic);
   pic.alt = ''; pic.src = `https://i.ytimg.com/vi/${p.v}/oar2.jpg`; pic.onerror = () => { pic.onerror = null; pic.src = thumbOf(p); }; hit.setAttribute('aria-label', 'Play or pause');
   const like = btn('heart', 'Like', () => toggle('like', p, like), 'like' + (has(liked, p) ? ' on' : '')), save = btn('save', 'Save', () => toggle('save', p, save), 'save' + (has(saved, p) ? ' on' : '')), sound = btn(S.reelSound ? 'sound' : 'mute', 'Sound', () => { S.reelSound = !S.reelSound; saveSettings(); reels.list.forEach(r => r.sound()); }, 'snd');
   like.dataset.id = save.dataset.id = p.id;
   const name = el('button', 'rn', p.who); name.onclick = () => reelOnly(p.who);
-  const side = el('div', 'ra', like, btn('share', 'Share', () => share(p)), save, sound, btn('out', 'Open on YouTube', () => N ? N.open(YT + '/shorts/' + p.v) : 0)), node = el('div', 'reel', stage, hit, icon, side, el('div', 'ri2', name, el('p', '', p.title)), bar);
+  const side = el('div', 'ra', like, btn('share', 'Share', () => share(p)), save, sound, btn('out', 'Open on YouTube', () => N ? N.open(YT + '/shorts/' + p.v) : 0)), node = el('div', 'reel', stage, hit, icon, turn, side, el('div', 'ri2', name, el('p', '', p.title)), bar);
   node.dataset.v = p.v;
   const r = {
-    p, node, f: null, ready: false, state: -1, play: false,
+    p, node, f: null, ready: false, state: -1, play: false, began: false,
     load(play) {
-      r.play = play; if (r.f) { if (r.ready) r.go(); return; }
+      r.play = play; node.classList.toggle('wait', play && r.state !== 1); if (r.f) { if (r.ready) r.go(); return; }
       const f = r.f = el('iframe'); f.dataset.v = p.v; f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.referrerPolicy = 'strict-origin-when-cross-origin'; f.title = p.title; f.tabIndex = -1;
-      f.src = `${YT}/embed/${p.v}?autoplay=${play ? 1 : 0}${S.reelSound ? '' : '&mute=1'}&playsinline=1&controls=0&rel=0&fs=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
-      f.onload = () => tell(f, { event: 'listening', id: p.v }); stage.append(f);
+      f.src = `${YT}/embed/${p.v}?autoplay=1${play && S.reelSound ? '' : '&mute=1'}&playsinline=1&controls=0&rel=0&fs=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+      stage.append(f);
+      clearInterval(r.call); let n = 0; r.call = setInterval(() => { if (r.f !== f || r.ready || ++n > 80) clearInterval(r.call); else tell(f, { event: 'listening', id: p.v }); }, 250);      // asked until it answers: a slow phone misses the first call
     },
     cmd(func, ...args) { if (r.f) tell(r.f, { event: 'command', func, args }); },
-    go() { if (r.play && !reels.paused && !document.hidden) { r.sound(); r.cmd('playVideo'); } else r.cmd('pauseVideo'); node.classList.toggle('off', r.play && reels.paused); },
-    sound() { sound.replaceChildren(svg(S.reelSound ? 'sound' : 'mute')); r.cmd(S.reelSound ? 'unMute' : 'mute'); },
-    drop() { r.play = false; if (r.f) r.f.remove(); r.f = null; r.ready = false; r.state = -1; node.classList.remove('live', 'off'); node.querySelectorAll('.vout').forEach(x => x.remove()); bar.style.transform = ''; },
+    go() { if (r.play && !reels.paused && !document.hidden) { r.began = r.began || r.state === 1; r.sound(); r.cmd('playVideo'); } else if (r.play || r.state === 1) r.cmd('pauseVideo'); node.classList.toggle('off', r.play && reels.paused); if (reels.paused) node.classList.remove('wait'); },
+    sound() { sound.replaceChildren(svg(S.reelSound ? 'sound' : 'mute')); if (r.play) r.cmd(S.reelSound ? 'unMute' : 'mute'); },
+    drop() { clearInterval(r.call); r.play = r.began = false; if (r.f) r.f.remove(); r.f = null; r.ready = false; r.state = -1; node.classList.remove('live', 'off', 'wait'); node.querySelectorAll('.vout').forEach(x => x.remove()); bar.style.transform = ''; },
     heard(m) {
       const i = m.info || {}; if (!r.ready) { r.ready = true; r.go(); }
       if (typeof i === 'object' && i.duration) r.len = i.duration;
       if (typeof i === 'object' && i.currentTime != null && r.len) bar.style.transform = `scaleX(${Math.min(1, i.currentTime / r.len)})`;
-      const s = m.event === 'onStateChange' ? m.info : i.playerState; if (typeof s !== 'number' || s === r.state) return; r.state = s;
-      if (s === 1) { node.classList.add('live'); if (!r.play || reels.paused) r.cmd('pauseVideo'); }
+      const s = m.event === 'onStateChange' ? m.info : i.playerState; if (typeof s !== 'number' || s === r.state) return; r.state = s; node.classList.toggle('wait', r.play && !reels.paused && (s === 3 || s === -1 || s === 5));
+      if (s === 1) { node.classList.add('live'); if (r.play && !reels.paused) r.began = true; else { r.cmd('pauseVideo'); if (!r.play) r.cmd('seekTo', 0, true); } }      // the next one runs for a moment, silent, so that it is loaded when its turn comes
       if (s === 0 && r.play) { if (S.reelNext && reels.list[reels.at + 1]) reelStep(1); else { r.cmd('seekTo', 0, true); r.cmd('playVideo'); } }
     },
   };
   let last = 0, tap = 0;
   hit.onclick = () => {
+    if (Date.now() - nudgedAt < 400) return;
     const t = Date.now(); clearTimeout(tap);
     if (t - last < 320) { last = 0; toggle('like', p, like, true); const h = el('div', 'pop', svg('heart')); node.append(h); setTimeout(() => h.remove(), 800); return; }
-    last = t; tap = setTimeout(() => { if (reelNow() !== r) return; reels.paused = r.state === 1 || r.state === 3; r.go(); }, 330);
+    last = t; tap = setTimeout(() => { if (reelNow() !== r) return; reels.paused = r.began && (r.state === 1 || r.state === 3); r.go(); }, 330);
   };
   return r;
 }
@@ -136,6 +138,18 @@ addEventListener('message', e => {
   if (e.origin !== YT || typeof e.data !== 'string') return; const r = reels.list.find(x => x.f && x.f.contentWindow === e.source); if (!r) return;
   let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.event === 'onError') { r.node.classList.add('live'); return; } r.heard(m);
 });
+/* The current Short has to run by itself. When it does not: ask again, then let the phone touch the screen once, because some
+   players want a touch before they start, and at last begin without sound. One that keeps loading is opened anew. */
+let nudgedAt = 0, late = null, lateAt = 0, lateStep = 0;
+setInterval(() => {
+  const r = reelNow(); if (!r || !r.f || !r.play || reels.paused || document.hidden || r.state === 1 || r.state === 0 || $('#layer').children.length || r.node.querySelector('.vout')) { late = null; return; }
+  if (late !== r) { late = r; lateAt = Date.now(); lateStep = 0; return; }
+  const t = Date.now() - lateAt, step = (n, ms) => lateStep < n && t > ms && (lateStep = n);
+  if (r.state === 3 || !r.ready) { if (t > 12000) { const f = r.f; f.remove(); r.f = null; r.ready = false; r.state = -1; late = null; r.load(true); } return; }
+  if (step(1, 1000)) r.go();
+  else if (N && N.nudge && step(2, 2200) && Date.now() - lastTouch > 500) { nudgedAt = Date.now(); N.nudge(); setTimeout(() => { if (reelNow() === r) r.go(); }, 150); }
+  else if (N && N.nudge && step(3, 4000)) { r.cmd('mute'); r.cmd('playVideo'); setTimeout(() => { if (reelNow() === r && r.state === 1 && S.reelSound) r.cmd('unMute'); }, 1200); }
+}, 300);
 /* Stops while something is open over it or the app is not on the screen, and goes on after that. */
 function reelHold(stop) { const r = reelNow(); if (!r) return; if (stop) r.cmd('pauseVideo'); else r.go(); }
 new MutationObserver(() => reelHold($('#layer').children.length > 0)).observe($('#layer'), { childList: true });

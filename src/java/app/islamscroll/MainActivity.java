@@ -28,6 +28,9 @@ import android.os.Vibrator;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.MotionEvent;
+import android.view.InputDevice;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -89,7 +92,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) opened = wanted(getIntent());
-        web = new WebView(this);
+        web = new Page(this);
         web.setBackgroundColor(systemDark() ? Color.BLACK : Color.WHITE);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
@@ -106,6 +109,43 @@ public class MainActivity extends Activity {
         setContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.loadUrl("https://" + HOST + "/index.html");
         PrayerAlarm.schedule(this);
+    }
+
+    /** Tells the interface about a pull from the top of the page: it cannot feel a finger that is on YouTube's player. */
+    static class Page extends WebView {
+        float x0, y0, density;
+        boolean top, pulling;
+        int told;
+
+        Page(Context c) { super(c); density = c.getResources().getDisplayMetrics().density; }
+
+        @Override public boolean onTouchEvent(MotionEvent e) {
+            int a = e.getActionMasked();
+            if (a == MotionEvent.ACTION_DOWN) { x0 = e.getX(); y0 = e.getY(); top = getScrollY() <= 0; pulling = false; told = 0; }
+            else if (a == MotionEvent.ACTION_POINTER_DOWN) { if (pulling) tell(0); top = pulling = false; }
+            else if (a == MotionEvent.ACTION_MOVE && top) {
+                int by = Math.round((e.getY() - y0) / density);
+                if (!pulling && by > 12 && e.getY() - y0 > Math.abs(e.getX() - x0)) pulling = true;
+                if (pulling && Math.abs(by - told) >= 3) { told = by; tell(Math.max(0, by)); }
+            } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                if (pulling) { if (a == MotionEvent.ACTION_CANCEL) tell(0); tell(-1); }
+                top = pulling = false;
+            }
+            return super.onTouchEvent(e);
+        }
+
+        void tell(int by) { evaluateJavascript("window.onPull&&onPull(" + by + ")", null); }
+
+        /** One touch in the middle of the page. */
+        void nudge() {
+            long t = SystemClock.uptimeMillis();
+            for (int a : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+                MotionEvent e = MotionEvent.obtain(t, t + (a == MotionEvent.ACTION_UP ? 40 : 0), a, getWidth() / 2f, getHeight() * .4f, 0);
+                e.setSource(InputDevice.SOURCE_TOUCHSCREEN);
+                super.onTouchEvent(e);
+                e.recycle();
+            }
+        }
     }
 
     static String wanted(Intent i) {
@@ -640,6 +680,12 @@ public class MainActivity extends Activity {
             String s = opened;
             opened = "";
             return s;
+        }
+
+        @JavascriptInterface public void nudge() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() { if (hasWindowFocus() && full == null) ((Page) web).nudge(); }
+            });
         }
 
         @JavascriptInterface public void awake(final boolean on) {
