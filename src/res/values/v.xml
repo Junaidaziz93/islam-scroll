@@ -1,0 +1,1 @@
+<resources><string name="app_name">Islam Scroll</string><color name="ic_bg">#0B5D4A</color><color name="win">#FFFFFF</color><style name="App" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/win</item><item name="android:statusBarColor">@color/win</item></style></resources>

@@ -1,0 +1,34 @@
+# Islam Scroll
+
+A personal Android app: an endless feed of Quran ayahs (with Urdu translation), hadith and duas, downloaded while you scroll, plus your own photos.
+
+- `src/assets/`: the interface (`app.js`, `app.css`) and the online sources (`sources.js`)
+- `src/java/`: the Android shell (photo picking, sharing, HadeethEnc relay)
+- `test/`: browser tests (Playwright) and Android shell tests (Robolectric 3.8, JDK 8)
+
+## Build
+No Gradle. On Ubuntu:
+
+    apt install aapt dalvik-exchange zipalign apksigner libandroid-23-java openjdk-21-jdk
+    mkdir -p tools && curl -o tools/android-all-14-robolectric-10818077.jar https://repo1.maven.org/maven2/org/robolectric/android-all/14-robolectric-10818077/android-all-14-robolectric-10818077.jar
+    KS=/path/key.p12 KSPASS=/path/password.txt ./build.sh
+
+Raise `versionCode` in `src/AndroidManifest.xml` for each release. The signing key is not in this repository: keep it private and always use the same one.
+
+## Checked content
+`src/assets/checked.js` lists the hadith and duas that may be shown. It is made by `python3 tools/check.py DATA_FOLDER`, which explains the rules. The data repositories are pinned to a commit in `sources.js`: after changing a pin, run it again.
+
+`src/assets/words.txt` holds only numbers: in which ayahs, checked hadith and duas each Urdu word stands, for Quran topics and the user's own topics. It is made by `python3 tools/index.py DATA_FOLDER`, after check.py.
+
+`src/assets/worship.js` holds references only (durood, sunnah, special days, the night, occasions, stories of the prophets); the words are downloaded and pass the same checks. It also makes the plan of reminders, which `PrayerAlarm.java` shows.
+
+`src/assets/tales.js` has the full stories of the prophets (Quran with an Urdu recording, then the hadith named in `seerah.js`), the advice of the Prophet to his companions, and the page for leaving a sin, whose entries stay in the app's own storage. `src/assets/reels.js` is the full-screen Shorts page: its topics come from a search inside each channel, and only Shorts whose title fits are kept.
+
+Videos are YouTube Shorts only, read from the Shorts page of each channel in `topics.js` and of the channels the user adds.
+
+## Tests
+`node test/srv.js` serves the app on port 8123 with sample answers (`LIVE=1` uses the real services, `NOYT=1` and `NOQC=1` switch YouTube and Quran.com off); then run `test/t10.js` to `test/t24.js` (t11, t17 and t20 need `LIVE=1`). `test/shell/` holds the Android tests; `R` and the Android 12+ calls need stubs there, because Robolectric 3.8 has an older Android.
+
+## Credits
+Content, downloaded while the app runs: fawazahmed0/quran-api, fawazahmed0/hadith-api, Quran.com API, spa5k/tafsir_api (Dr Israr Ahmed, Bayan-ul-Quran), HadeethEnc.com, anno143/Daily-Dhikr-Adhkar-JSON-Dataset, QuranicWords, EveryAyah.com (reciters, and the Urdu voice of Shamshad Ali Khan), YouTube's own player.
+In the app: Tesseract.js with the Arabic model (Apache 2.0), city list from GeoNames (CC BY 4.0). Fonts: Noto Nastaliq Urdu, Gulzar, Scheherazade New, Amiri, Lateef, Noto Naskh Arabic, Grand Hotel (SIL Open Font License).

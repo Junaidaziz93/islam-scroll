@@ -1,0 +1,7 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{const b=await chromium.launch({proxy:{server:process.env.HTTPS_PROXY,bypass:'localhost'}});const p=await(await b.newContext({viewport:{width:360,height:740},deviceScaleFactor:2,hasTouch:true,isMobile:true})).newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{localStorage.setItem('settings','{"every":0}');localStorage.setItem('saved',JSON.stringify([{id:'bukhari6306',src:'bukhari',ur:'متن',ar:'',sub:'صحیح بخاری، حدیث 6306',ref:'x',more:'درجہ',t:1},{id:'q2:255',src:'quran',ur:'متن',ar:'نص',sub:'سورۃ البقرۃ',ref:'x',more:'ت',audio:['a'],t:1}]))});
+await p.goto('http://localhost:8123/');await p.waitForSelector('.post');console.log(await p.evaluate(()=>saved.map(x=>x.sub+' | '+x.ref)));
+let n=0;for(const k of ['bukhari','daily','selected','masnoon']){await p.evaluate(async k=>{const x=await fetchFrom(k);openPost(x)},k);await p.waitForTimeout(300);await p.screenshot({path:`e${n++}.png`});await p.evaluate(()=>closeLayer());}
+console.log('non-content Urdu in UI:',await p.evaluate(()=>[...document.querySelectorAll('#top,#nav,#stories,.ph,.meta,#chips')].filter(e=>/[\u0600-\u06ff]/.test(e.textContent)).map(e=>e.textContent)));
+await p.evaluate(()=>{openStory('quran')});await p.waitForTimeout(2000);await p.mouse.click(300,400);await p.waitForTimeout(1500);console.log(await p.textContent('.sv .sh'),errs);await b.close()})();

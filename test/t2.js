@@ -1,0 +1,6 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{const b=await chromium.launch({proxy:{server:process.env.HTTPS_PROXY,bypass:'localhost'}});const p=await(await b.newContext({viewport:{width:360,height:740},hasTouch:true,isMobile:true})).newPage();
+await p.addInitScript(()=>localStorage.setItem('settings',JSON.stringify({every:1,size:1.4})));await p.goto('http://localhost:8123/');await p.waitForTimeout(3000);
+const r=await p.evaluate(async()=>{const o={};await Promise.all(Object.keys(SRC).filter(k=>k!=='photo').map(async k=>{o[k]=[0,0];for(let i=0;i<6;i++){try{const x=await fetchFrom(k);o[k][0]++;for(const g of pages(x,360,450)){const s=slide(x,g);M.replaceChildren();document.body.append(s);s.style.width='360px';s.style.height='450px';s.style.position='absolute';const h=[...s.children].reduce((a,c)=>a+c.offsetHeight,0);if(h>410)o[k][1]++;s.remove();}}catch(e){o[k].push(e.message)}}}));return o});
+console.log('ok/overflow per source',JSON.stringify(r));
+const seen=new Set();for(let i=0;i<12;i++){await p.waitForTimeout(1000);seen.add(await p.evaluate(()=>document.querySelector('.post')?.dataset.post));}console.log('1s interval: distinct top posts in 12s',seen.size);await b.close()})();

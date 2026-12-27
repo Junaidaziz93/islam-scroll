@@ -1,0 +1,8 @@
+/* Shows the area found in each real screenshot: SHOTS=folder node srv.js, then OUT=folder node t7.js names... */
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{const b=await chromium.launch();const p=await(await b.newContext({viewport:{width:1250,height:1100}})).newPage();
+await p.addInitScript(()=>{window.Native={listPhotos:()=>'[]',syncFolders(){},systemDark:()=>false,bars(){}}});
+await p.goto('http://localhost:8123/');const N=process.argv.slice(2);
+const r=await p.evaluate(async N=>{document.body.innerHTML='<div id=g style="position:fixed;inset:0;background:#888;display:grid;grid-template-columns:repeat(10,1fr);gap:5px;z-index:99;align-content:start"></div>';const o=[];for(const n of N){const t=performance.now();const im=await loadImg('/photos/'+n);const W=270,H=Math.round(im.naturalHeight*W/im.naturalWidth);const cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,W,H);const an=analyse(g.getImageData(0,0,W,H).data,W,H,true);const k=await cropOf(n);o.push(n+' '+JSON.stringify(k.c&&k.c[0].map(v=>+v.toFixed(2)))+' '+JSON.stringify(an&&{a:an.area&&an.area.map(v=>+v.toFixed(2)),card:an.card&&an.card.r.map(v=>+v.toFixed(2)),reel:an.reel})+' '+Math.round(performance.now()-t)+'ms'+'');
+const c=document.createElement('div');c.style.cssText='height:260px;display:grid;place-items:center;overflow:hidden';c.append(cropView(n,k,areas(k)[0],115/260));document.querySelector('#g').append(c)}return o.concat('readerOff '+readerOff)},N);
+console.log(r.join('\n'));await p.waitForTimeout(600);await p.screenshot({path:(process.env.OUT||'.')+'/real.png'});await b.close()})();

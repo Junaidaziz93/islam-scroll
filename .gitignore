@@ -1,0 +1,12 @@
+build/
+tools/*
+!tools/check.py
+!tools/index.py
+rdeps/
+*.p12
+password.txt
+*.apk
+target/
+node_modules/
+test/*.png
+test/shots/

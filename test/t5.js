@@ -1,0 +1,13 @@
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{const b=await chromium.launch({proxy:{server:process.env.HTTPS_PROXY,bypass:'localhost'}});const x=await b.newContext({viewport:{width:393,height:851},deviceScaleFactor:2,hasTouch:true,isMobile:true});const p=await x.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.addInitScript(()=>{window.__p=['00000000-0000-0000-0000-00000000000a.jpg'];window.Native={listPhotos:()=>JSON.stringify(__p),pickPhotos(){__p.push('00000000-0000-0000-0000-00000000000b.jpg');onPhotosAdded([__p[1]])},deletePhoto(){},share(){},copy(){},systemDark:()=>false,bars(){}}});
+await p.goto('http://localhost:8123/');await p.waitForSelector('.post');await p.waitForTimeout(2500);const c=await x.newCDPSession(p);
+const ids=()=>p.evaluate(()=>[...document.querySelectorAll('#feed .post:not([data-post^=ph])')].map(n=>n.dataset.post));
+const drag=async(y0,y1,mid)=>{const t=(type,y)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:200,y}]});await t('touchStart',y0);for(let i=1;i<=12;i++){await t('touchMove',y0+(y1-y0)*i/12);await p.waitForTimeout(16);}if(mid)await p.screenshot({path:mid});await t('touchEnd');};
+const a=await ids();await p.waitForTimeout(13000);console.log('unchanged after 13s idle',JSON.stringify(a)===JSON.stringify(await ids()));
+for(let i=0;i<3;i++){const o=await ids();await drag(250,520,i?null:'pull.png');await p.waitForTimeout(3000);const n=await ids();console.log('pull',i,'old kept',n.filter(q=>o.includes(q)).length,'new',n.length,'indicator',await p.evaluate(()=>document.querySelector('#ptr').offsetHeight));}
+const o=await ids();await drag(250,290);await p.waitForTimeout(1200);console.log('small pull does nothing',JSON.stringify(o.slice(0,3))===JSON.stringify((await ids()).slice(0,3)));
+await drag(700,200);await p.waitForTimeout(600);const y=await p.evaluate(()=>scrollY);const m=await ids();await drag(300,380);await p.waitForTimeout(800);console.log('mid-feed drag down does not refresh, y',y,JSON.stringify(m.slice(0,3))===JSON.stringify((await ids()).slice(0,3)));
+const k=(await ids()).length;await p.evaluate(()=>scrollTo(0,document.body.scrollHeight));await p.waitForTimeout(3000);console.log('scroll adds',k,(await ids()).length);
+await p.click('#nav button:nth-child(3)');await p.waitForTimeout(500);console.log('photo on top',await p.evaluate(()=>document.querySelector('.post').dataset.post.startsWith('ph')));
+await p.screenshot({path:'h13.png'});await p.click('#gear');await p.waitForTimeout(400);await p.screenshot({path:'set13.png'});console.log(errs);await b.close()})();
