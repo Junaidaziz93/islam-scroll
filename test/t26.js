@@ -1,0 +1,13 @@
+// 2.6: the durood posts of the feed differ from one another. Hadith come from the real source, so this needs the internet.
+const {chromium}=require(require('child_process').execSync('npm root -g').toString().trim()+'/playwright');
+(async()=>{const b=await chromium.launch({proxy:{server:process.env.HTTPS_PROXY,bypass:'localhost'}});const x=await b.newContext({viewport:{width:393,height:851},hasTouch:true,isMobile:true});const p=await x.newPage();const T=(n,v)=>console.log(v===true?'ok  ':'FAIL',n,v===true?'':JSON.stringify(v));
+p.on('pageerror',e=>T('page error '+e.message,false));await p.addInitScript(require('./nat.js'),[]);await p.goto('http://localhost:8123/');await p.waitForSelector('.post');
+const get=n=>p.evaluate(async n=>{const l=[];for(let i=0;i<n;i++)l.push(await fetchFrom('durood'));return l.map(p=>({id:p.id,ar:p.ar,ur:p.ur,ref:p.ref,src:p.src}))},n);
+await p.evaluate(()=>localStorage.removeItem('duroodTurn'));const l=await get(45),own=l.filter((_,i)=>[0,2,4].includes(i%5)),ibr=l.filter((_,i)=>i%5===3);
+T('every post has words and a reference',l.every(p=>p.ar&&p.ur&&p.ref&&p.src==='durood'));T('no post follows itself',l.every((p,i)=>!i||p.id!==l[i-1].id)&&own.every((p,i)=>!i||p.id!==own[i-1].id));
+T('all nine others come before one comes again',new Set(own.slice(0,9).map(p=>p.id)).size===9&&new Set(own.slice(9,18).map(p=>p.id)).size===9);T('Durood Ibrahimi has one turn in five',own.every(p=>!/إِبْرَاهِيمَ/.test(p.ar))&&ibr.every(p=>/إِبْرَاهِيمَ/.test(p.ar))&&new Set(ibr.map(p=>p.id)).size===9);
+const last=own[own.length-1].id;await p.reload();await p.waitForSelector('.post');T('goes on after a restart',(await get(1))[0].id!==last);
+if(process.env.SHOW)console.log([...new Map(own.map(p=>[p.id,p])).values()].map(p=>p.ref+'\n'+p.ar+'\n'+p.ur).join('\n\n'));
+await p.evaluate(()=>openDurood());await p.waitForTimeout(3500);T('both lists on the page',await p.evaluate(()=>[...document.querySelectorAll('.sec')].map(n=>n.textContent).filter(t=>/^(Forms|Versions)/.test(t)).length===2));
+if(process.env.OUT){await p.evaluate(()=>document.querySelectorAll('.sec')[1].scrollIntoView());await p.waitForTimeout(3000);await p.screenshot({path:process.env.OUT+'/durood26.png'});await p.evaluate(async()=>{closeLayer();const F=document.querySelector('#feed');F.replaceChildren(...['s 12','s 13','s 14'].map(()=>''));for(const i of [12,13,15]){const q=await duroodPost(i);q.src='durood';q.t=Date.now();F.append(postNode(q))}scrollTo(0,0)});await p.waitForTimeout(800);await p.screenshot({path:process.env.OUT+'/durood26b.png',fullPage:true})}
+await b.close()})().catch(e=>{console.log('CRASH',e.message.slice(0,400));process.exit(1)});

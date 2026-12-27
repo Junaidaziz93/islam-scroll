@@ -76,7 +76,7 @@ async function translated(s, list, want = S.tr) {
       const j = israrKept.get(s) || await getJSON(`/qc/quran/translations/158?chapter_number=${s}&fields=verse_key`, 9000);
       israrKept.set(s, j); if (israrKept.size > 4) israrKept.delete(israrKept.keys().next().value);
       const by = {}; j.translations.forEach((t, i) => by[t.verse_key ? +t.verse_key.split(':')[1] : i + 1] = t.text);
-      const out = list.map(i => clean((by[i] || '').replace(/<sup[^>]*>.*?<\/sup>/g, '')));
+      const out = list.map(i => clean((by[i] || '').replace(/<sup[^>]*>.*?<\/sup>/g, '').replace(/[{}]/g, '')));
       if (out.every(Boolean)) return [out, TRANSLATIONS.israr];
     } catch (e) { israrOff = Date.now() + 300000; }           // that site is not answering: try it again later
   }
@@ -356,7 +356,7 @@ const SRC = {
   word: { n: 'Quranic Arabic', g: 'word', ic: 'letter', c: ['#25527a', '#142c4c'], f: word },
   tasbih: { n: 'Tasbih', g: 'tasbih', ic: 'star', c: ['#246b54', '#12382f'], f: tasbih },
   video: { n: 'Videos', g: 'video', ic: 'play', c: ['#7d1f2b', '#3b1018'], f: () => Math.random() < S.seerahShorts ? seerahShort().catch(() => video()) : video() },
-  durood: { n: 'Durood & Salam', g: 'dua', ic: 'heart', c: ['#1d6b57', '#0e3a34'], f: () => fromList(DUROOD_FEED, 'df') },
+  durood: { n: 'Durood & Salam', g: 'dua', ic: 'heart', c: ['#1d6b57', '#0e3a34'], f: () => nextDurood() },
   sunnah: { n: 'Sunnah', g: 'hadith', ic: 'sun', c: ['#6b5a1e', '#383011'], f: () => fromList(SUNNAH, 'sn') },
   advice: { n: 'Advice of the Prophet ﷺ', g: 'hadith', ic: 'scroll', c: ['#1f5a52', '#0f2f33'], f: () => advicePost() },
   selected: { n: 'Selected Hadith', g: 'hadith', ic: 'scroll', c: ['#51603a', '#29331f'], f: encyclopedia },
@@ -406,7 +406,7 @@ async function fetchFrom(key) {
     const p = await SRC[key].f();
     if (!p.kind && (!p.ur || !p.ar && !p.h && SRC[key].g !== 'hadith')) continue;
     if (!p.again && seen.has(p.id) && i < 2) continue;
-    if (p.again && p.kind !== 'word' && p.kind !== 'order' && lately.includes(p.id)) { remember(p); if (i < 2) continue; if (timed) break; }
+    if (p.again && p.kind !== 'word' && p.kind !== 'order' && key !== 'durood' && lately.includes(p.id)) { remember(p); if (i < 2) continue; if (timed) break; }
     lately.push(p.id); if (lately.length > 150) lately.shift();
     p.src = key; p.t = Date.now();
     if (!p.kind && !p.act && /^(hadith|dua|remind|seerah)$/.test(SRC[key].g) && !rnd(5)) p.act = 1 + rnd(ACTIONS.length);

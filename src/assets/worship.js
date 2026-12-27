@@ -9,7 +9,11 @@ const DUROOD = [
   ['With his wives and children', 'bukhari', 6360, 37, 61, 100, 164], ['Your servant and messenger', 'bukhari', 6358, 34, 56, 111, 170], ['In all the worlds', 'muslim', 907, 95, 123, 150, 205],
   ['Your servant, and his family', 'nasai', 1293, 38, 57, 68, 107], ['Upon him and his family', 'nasai', 1289, 42, 70, 91, 152], ['Upon him and his family (2)', 'nasai', 1290, 36, 67, 61, 130],
   ['Taught to Ka‘b ibn Ujrah', 'tirmidhi', 483, 44, 71, 72, 141], ['His wives, his children, all the worlds', 'ibnmajah', 905, 53, 78, 66, 146], ['Salam', 'bukhari', 1202, 57, 64, 133, 148],
+  ['Upon the unlettered Prophet ﷺ', 'abudawud', 981, 33, 42, 39, 54], ['As Asma bint Abi Bakr said it', 'bukhari', 1796, 29, 33, 63, 74], ['Upon His Messenger ﷺ', 'muslim', 3004, 39, 44, 76, 87],
+  ['Salam, as Aisha greeted him', 'abudawud', 4153, 116, 124, 185, 201],
 ];
+/* Those that differ clearly from Durood Ibrahimi; all the others are versions of it. */
+const DUROOD_OWN = [1, 12, 11, 13, 14, 15], DUROOD_IBR = DUROOD.map((_, i) => i).filter(i => !DUROOD_OWN.includes(i));
 const DUROOD_WHY = [65087, 5403, 11245, 6222, 3350, 6014, 5511, 65418];                      // its reward, numbers of HadeethEnc.com
 const duroodPost = async i => {
   const [name, b, n, a1, a2, u1, u2] = DUROOD[i], [ar, ur] = await Promise.all([saidText([b, n, a1, a2], 'ara'), saidText([b, n, u1, u2], 'urd')]);
@@ -29,7 +33,18 @@ async function fromList(all, prefix) {
   }
   throw new Error('no match');
 }
-const DUROOD_FEED = [...DUROOD.map((_, i) => 's ' + i), ...DUROOD_WHY.map(i => 'h ' + i)];
+/* The feed goes round three lists: wordings of their own and ayahs, versions of Durood Ibrahimi, and its reward.
+   Every list is shown to its end before one of it comes again, and Durood Ibrahimi has one turn in five. */
+const DUROOD_FEED = { s: [...DUROOD_OWN.map(i => 's ' + i), 'q 33:56', 'q 37:181', 'q 27:59'], i: DUROOD_IBR.map(i => 's ' + i), w: [...DUROOD_WHY.map(i => 'h ' + i), 'abudawud 1481'] };
+const DUROOD_TURNS = 'swsis';
+async function nextDurood() {
+  const t = Object.assign({ n: 0, s: [], i: [], w: [], last: '' }, load('duroodTurn', {})), k = DUROOD_TURNS[t.n++ % DUROOD_TURNS.length];
+  t[k] = t[k].filter(x => DUROOD_FEED[k].includes(x));
+  if (!t[k].length) { t[k] = DUROOD_FEED[k].map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]); if (t[k][0] === t.last) t[k].push(t[k].shift()); }
+  const x = t[k].shift(), [b, n] = x.split(' '); if (k === 's') t.last = x; store('duroodTurn', t);
+  const p = b === 's' ? await duroodPost(+n) : b === 'h' ? await heById(n) : b === 'q' ? await ayahs(...n.split(':').map(Number)) : await oneHadith(b, +n, 1700);
+  if (!p) throw new Error('no match'); return Object.assign(p, { id: 'df' + x, again: true });
+}
 /* Sunnahs of everyday life. */
 const SUNNAH = ['4298 3588 3063 3652 3730 8374 3356 10035 10036 10046 4966 5357 5384 5808 3433 6257 3018 3060 3317 58120 58122 5659 3757 6220 3440 11280 6183 65411 4538 5879 6034 6185 5394 3706 5433 8402 3758 11248 6213 5320 4225 65080 5346 65091 3173 3552 3442 6009 5732 10103 5280 5647 5369 4250 5363 11271 5797 4568'.split(' ').map(i => 'h ' + i),
   ['tirmidhi 1953', 'tirmidhi 3642', 'tirmidhi 541', 'tirmidhi 1842', 'tirmidhi 2005', 'nasai 2424', 'bukhari 6407']].flat();
@@ -42,15 +57,15 @@ function countDurood() {
   dhikr.n++; dhikr.total++; store('durood', dhikr); buzz(dhikr.n === duroodGoal() ? 350 : 18);
 }
 function openDurood() {
-  const F = fullPage('Durood & Salam', btn('gear', 'Settings of durood', () => leaveTo(() => sectionOf('Durood')))), num = el('b'), of = el('small'), ring = el('div', 'ring', el('div', '', num, of)), said = el('div'), total = el('small', 'hint'), tap = el('button', 'card tb', said, ring, total), list = el('div');
+  const F = fullPage('Durood & Salam', btn('gear', 'Settings of durood', () => leaveTo(() => sectionOf('Durood')))), num = el('b'), of = el('small'), ring = el('div', 'ring', el('div', '', num, of)), said = el('div'), total = el('small', 'hint'), tap = el('button', 'card tb', said, ring, total), list = el('div'), ibr = el('div');
   tap.style.background = bg({ src: 'durood' }); ring.firstChild.style.background = colorsOf({ src: 'durood' })[1]; tap.setAttribute('aria-label', 'Count one durood');
   const draw = () => { const n = duroodToday(), g = duroodGoal(); num.textContent = n; of.textContent = 'of ' + g; ring.style.setProperty('--p', Math.min(1, n / g)); total.textContent = n >= g ? `Today's goal is reached. ${dhikr.total} in all` : `Tap anywhere here to count. ${dhikr.total} in all`; };
   const chosen = () => { const i = dhikr.pick; said.replaceChildren(el('i', 'spin')); duroodPost(i).then(p => i === dhikr.pick && said.replaceChildren(el('div', 'ar w3', p.ar), el('div', 'ur w4', p.ur)), () => said.replaceChildren(el('p', '', 'Its words could not be loaded, but you can count'))); };
   tap.onclick = () => { countDurood(); draw(); }; draw(); chosen();
   const back = el('button', 'wide', 'Start today again from 0'); back.onclick = () => { dhikr.total -= duroodToday(); dhikr.n = 0; dhikr.day = today(); store('durood', dhikr); draw(); };
-  F.append(tap, back, el('h3', 'sec', 'The command of Allah'), slot(() => ayahs(33, 56).then(ayahBlock)), el('h3', 'sec', 'Forms of durood from the hadith'), list, el('h3', 'sec', 'Why to send it'), ...DUROOD_WHY.map(i => slot(() => heBlock(i))),
+  F.append(tap, back, el('h3', 'sec', 'The command of Allah'), slot(() => ayahs(33, 56).then(ayahBlock)), el('h3', 'sec', 'Forms of durood and salam from the hadith'), list, el('h3', 'sec', 'Versions of Durood Ibrahimi'), ibr, el('h3', 'sec', 'Why to send it'), ...DUROOD_WHY.map(i => slot(() => heBlock(i))),
     el('p', 'note', 'Only wordings that stand in the hadith books are here. Other well known ones are left out when no such source was found.'));
-  DUROOD.forEach((x, i) => list.append(slot(() => duroodPost(i).then(p => {
+  DUROOD.forEach((x, i) => (DUROOD_OWN.includes(i) ? list : ibr).append(slot(() => duroodPost(i).then(p => {
     const b = el('button', 'cnt', 'Count this'), c = el('div', 'ri', el('div', 'rh', el('strong', '', p.sub), b), el('div', 'ar', p.ar), el('div', 'ur', p.ur), el('p', 'meta', p.ref));
     b.onclick = () => { dhikr.pick = i; store('durood', dhikr); chosen(); F.parentNode.scrollTo({ top: 0, behavior: 'smooth' }); }; return c;
   }))));
