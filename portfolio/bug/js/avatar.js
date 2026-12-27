@@ -8,7 +8,8 @@ async function loadAvatar(url) {
   const std = o => new THREE.MeshStandardMaterial(o);
   const pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const face = await new THREE.TextureLoader().loadAsync(url.replace('avatar.bin', 'skin.jpg')); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 4;
-  const look = { lapel: std({ color: '#61666c', roughness: .85, side: THREE.DoubleSide }), vest: std({ color: '#50555b', roughness: .85, side: THREE.DoubleSide }), lash: std({ color: '#0c0908', roughness: .6, side: THREE.DoubleSide, transparent: true, opacity: .75 }), cloth: std({ color: '#5b6066', roughness: .85, side: THREE.DoubleSide }), cloth2: std({ color: '#5b6066', roughness: .85 }), shirt: std({ color: '#f1f1ef', roughness: .7, side: THREE.DoubleSide }), tie: std({ color: '#5a1a22', roughness: .5, side: THREE.DoubleSide }), button: std({ color: '#6b6e72', roughness: .35 }), hand: std({ color: '#b0744c', roughness: .55 }), head: std({ map: face, roughness: .52 }), shoe: std({ color: '#17120f', roughness: .3 }), sole: std({ color: '#0e0c0b', roughness: .7 }) };
+  const knit = std({ color: '#3c4148', roughness: .95, side: THREE.DoubleSide }), rib = std({ color: '#363b41', roughness: .95, side: THREE.DoubleSide });
+  const look = { cloth: knit, rib, slacks: std({ color: '#6b6965', roughness: .9, side: THREE.DoubleSide }), strap: std({ color: '#d8d6d1', roughness: .6, side: THREE.DoubleSide }), lash: std({ color: '#1a100b', roughness: .6, side: THREE.DoubleSide, transparent: true, opacity: .75 }), hand: std({ color: '#c99578', roughness: .55 }), head: std({ map: face, roughness: .52 }), shoe: std({ color: '#26262a', roughness: .55 }), sole: std({ color: '#f3f2ee', roughness: .7 }) };
   root.parts = {};
   for (const p of meta.parts) {
     const g = new THREE.BufferGeometry(), q = get(Uint16Array, p.pos, p.n * 4), v = new Float32Array(p.n * 3);
@@ -25,9 +26,9 @@ async function loadAvatar(url) {
   }
   const head = bones.head, home = head.home, onHead = m => { m.position.copy(home).negate(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; head.add(m); return m; };
   /* eyes */
-  const iris = pic(256, 128, (g, w, h) => { g.fillStyle = '#e9e2da'; g.fillRect(0, 0, w, h); const x = w * .25, y = h / 2, e = (rx, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, rx, 0, 0, 7); g.fill(); }; e(17, '#1c0f08'); e(15, '#3a2013'); e(11, '#4a2a18'); e(7.5, '#050302'); });
+  const iris = pic(256, 128, (g, w, h) => { g.fillStyle = '#e9e2da'; g.fillRect(0, 0, w, h); const x = w * .25, y = h / 2, e = (rx, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, rx, 0, 0, 7); g.fill(); }; e(17, '#1d2418'); e(15, '#4b5a3c'); e(11, '#66734d'); e(7.5, '#050302'); });
   root.eyes = meta.eyes.map(([x, y, z, r]) => { const e = onHead(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), new THREE.MeshStandardMaterial({ map: iris, roughness: .08 }))); e.position.add(new THREE.Vector3(x, y, z)); e.castShadow = false; return e; });
-  /* beard and brows: one thin blade a hair */
+  /* brows: one thin blade a hair */
   const hairs = meta.hair, V3 = THREE.Vector3, a = new V3(), b = new V3(), n = new V3(), s = new V3();
   {
     const h = hairs.short, q = get(Uint16Array, h.p, h.n * 4), d = get(Int8Array, h.d, h.n * 8), pos = new Float32Array(h.n * 9), nor = new Float32Array(h.n * 9);
@@ -37,7 +38,12 @@ async function loadAvatar(url) {
       [a.x - s.x, a.y - s.y, a.z - s.z, a.x + s.x, a.y + s.y, a.z + s.z, a.x + b.x * l, a.y + b.y * l, a.z + b.z * l].forEach((x, k) => { pos[i * 9 + k] = x; nor[i * 9 + k] = [n.x, n.y, n.z][k % 3]; });
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    const m = onHead(new THREE.Mesh(g, std({ color: '#241812', roughness: .7, side: THREE.DoubleSide }))); m.castShadow = false;
+    const m = onHead(new THREE.Mesh(g, std({ color: '#2e1d13', roughness: .7, side: THREE.DoubleSide }))); m.castShadow = false;
+  }
+  /* the badge on the lanyard */
+  {
+    const card = pic(256, 340, (g, w, h) => { g.fillStyle = '#f7f6f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#17181a'; g.fillRect(0, 0, w, 62); g.textAlign = 'center'; g.font = '600 118px "Hanken Grotesk", sans-serif'; g.fillText('QA', w / 2, 224); g.fillStyle = '#b9b6af'; g.fillRect(58, 268, 140, 10); g.fillRect(84, 292, 88, 10); }), chest = bones.spine03;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(.066, .088, .003), [1, 2, 3, 4, 5, 6].map(i => i === 5 ? std({ map: card, roughness: .4 }) : std({ color: '#d8d6d1' }))); m.position.set(...meta.badge).sub(chest.home); m.rotation.x = -.1; m.castShadow = true; m.frustumCulled = false; chest.add(m);
   }
   /* the hair: flat locks, each a painted bundle of strands */
   {
@@ -51,7 +57,7 @@ async function loadAvatar(url) {
     }
     const strands = pic(256, 256, (g, W, H) => { g.clearRect(0, 0, W, H); let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let c = 0; c < 4; c++) for (let i = 0; i < 46; i++) { const x = c * 64 + 5 + rnd() * 54, edge = Math.abs(x - c * 64 - 32) / 27, l = 34 + rnd() * 60, end = H * (1 - .30 * rnd() - .22 * edge * rnd()); g.strokeStyle = `rgb(${l},${l * .9},${l * .85})`; g.lineWidth = 1.2 + rnd() * 2.2; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + rnd() * 6 - 3, end / 2, c * 64 + 32 + (x - c * 64 - 32) * .7, end); g.stroke(); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const m = std({ map: strands, color: '#6a6462', alphaTest: .35, roughness: .58, envMapIntensity: .6, side: THREE.DoubleSide }); m.onBeforeCompile = x => { x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (!gl_FrontFacing) normal = -normal;'); };
+    const m = std({ map: strands, color: '#7a5a45', alphaTest: .35, roughness: .58, envMapIntensity: .6, side: THREE.DoubleSide }); m.onBeforeCompile = x => { x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (!gl_FrontFacing) normal = -normal;'); };
     root.hair = onHead(new THREE.Mesh(g, m));
   }
   /* ---- posing: every bone starts unturned, so a bone's turn is simply "from its first direction to the wanted one" ---- */

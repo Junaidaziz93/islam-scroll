@@ -1,6 +1,6 @@
 # Junaid Aziz, portfolio
 
-A career in testing, told by a bug. It is born from a wrong plus sign and runs for the production door. At each stop a kind of testing closes its way: requirements, a searchlight, a lens on its footprints, DEV, QA and UAT gates, regression stamps, five browser doors and a hundred testers. Junaid is standing in the last door, crouches and puts a glass over it. The panels scroll with the page and the story runs behind them. The bug is invented; the jobs and numbers come from the CV.
+A career in testing, told by a bug. It is born from a wrong plus sign and runs for the production door. At each stop a kind of testing closes its way: requirements, a searchlight, a lens on its footprints, DEV, QA and UAT gates, regression stamps, five browser doors and a hundred testers. A tester with a QA badge is standing in the last door, crouches and puts a glass over it. The panels scroll with the page and the story runs behind them. The bug is invented; the jobs and numbers come from the CV.
 
 ## Run it
 
@@ -14,7 +14,7 @@ Then open http://localhost:8000. There is no build step.
 - `index.html`: credentials and contact links
 - `style.css`: type, colour and layout
 - `js/models.js`: the bug, the road (`WAY`) and everything on it
-- `js/avatar.js`, `avatar/`: the 3D figure of Junaid, its skeleton and poses. It is a drawn likeness; no photo is part of this site.
+- `js/avatar.js`, `avatar/`: the 3D tester, with its skeleton and poses. It is an invented person, not a likeness of anyone.
 - `js/story.js`: what happens at each scroll position. `GO` says where the bug is, `SHOTS` where the camera is; both are tables that a smooth curve runs through.
 
 ## Test it
