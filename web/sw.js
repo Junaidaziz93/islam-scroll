@@ -3,7 +3,11 @@
    Quran, hadith, duas and the lists of Shorts are never kept here: they always come fresh. */
 const V = 'app-__VERSION__', SHELL = __SHELL__, BASE = new URL('./', self.location).href;
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(f => new Request(BASE + f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('app-') && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+/* A browser looks for a new version when the site is opened. Pages that still show the old one are then opened again, once. */
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const old = (await caches.keys()).filter(k => k.startsWith('app-') && k !== V); await Promise.all(old.map(k => caches.delete(k))); await self.clients.claim();
+  if (old.length) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => 0);
+})()));
 self.addEventListener('message', e => { if (e.data === 'claim') self.clients.claim(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== self.location.origin) return;
