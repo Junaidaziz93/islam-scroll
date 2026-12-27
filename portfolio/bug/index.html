@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Junaid Aziz, Senior SQA Engineer</title>
-<meta name="claude:search" content="Personal portfolio of Junaid Aziz, a senior software test automation engineer. The CV scrolls over a 3D story: a small red bug runs across a circuit board for the production door, past a requirements page, a searchlight, a lens on its footprints, DEV, QA and UAT gates, regression stamps, browser doors and a hundred magnifying lenses, until a tester with a QA badge catches it under a glass.">
+<meta name="claude:search" content="Personal portfolio of Junaid Aziz, a senior software test automation engineer. The CV scrolls over a 3D story: a small red bug runs across a circuit board for the production door, past a requirements page, a searchlight, a lens on its footprints, DEV, QA and UAT gates, regression stamps, browser doors and a hundred magnifying lenses, while a red alarm builds, until a tester in a blue hoodie catches it under a glass and everything goes calm. Optional sound.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Junaid Aziz, Senior SQA Engineer in Islamabad. Playwright, Selenium, API testing, 2X ISTQB certified. A career in testing, told by a bug that tried to get past.">
 <meta property="og:type" content="website">
@@ -21,11 +21,14 @@
 </head>
 <body>
 <div id="dusk" aria-hidden="true"></div>
+<div id="alarm" aria-hidden="true"></div>
 <canvas id="world" aria-hidden="true"></canvas>
+
+<div id="siren" aria-hidden="true"></div>
 
 <header>
   <a href="#top">Junaid Aziz</a>
-  <nav aria-label="Main"><a href="#work">Work</a><a href="#contact">Contact</a></nav>
+  <nav aria-label="Main"><a href="#work">Work</a><a href="#contact">Contact</a><button type="button" data-sound="off"><i aria-hidden="true"></i><span class="say">Turn sound on</span></button></nav>
 </header>
 
 <main id="story"></main>
@@ -47,6 +50,7 @@
 <script src="js/three.min.js"></script>
 <script src="js/models.js"></script>
 <script src="js/avatar.js"></script>
+<script src="js/sound.js"></script>
 <script src="js/story.js"></script>
 </body>
 </html>

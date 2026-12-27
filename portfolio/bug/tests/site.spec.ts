@@ -59,6 +59,21 @@ test('everything still reads when 3D is not available', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Skills' })).toBeVisible();
 });
 
+test('the alarm grows until the bug is caught, then stops', async ({ page }) => {
+  const red = await page.evaluate(() => [0, 4, 7, 9.7, 10.6].map(p => { (window as any).eval('story').hold(p); return +getComputedStyle(document.querySelector('#alarm')!).opacity; }));
+  for (let i = 1; i < 4; i++) expect(red[i]).toBeGreaterThan(red[i - 1]);
+  expect(red[4]).toBe(0);
+});
+
+test('sound is off until it is asked for, and can be turned off again', async ({ page }) => {
+  const on = () => page.evaluate(() => (window as any).eval('story').sound.on);
+  expect(await on()).toBe(false);
+  await page.locator('.hush').click();
+  await expect.poll(on).toBe(true);
+  await page.getByRole('navigation').getByRole('button', { name: 'Turn sound off' }).click();
+  await expect.poll(on).toBe(false);
+});
+
 test('the bug and camera never jump while scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 412, height: 780 });
   const worst = await page.evaluate(() => {

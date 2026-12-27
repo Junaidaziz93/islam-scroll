@@ -32,7 +32,7 @@ const TOOLS = [
 
 {
   const $ = id => document.getElementById(id), ul = a => a ? `<ul class="did">${a.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
-  $('story').innerHTML = STOPS.map((c, i) => c.hero ? `<section class="stop hero" data-i="0" id="top"><h1>${c.title}</h1><p>${c.text}</p><p class="more">${c.more}</p></section>` :
+  $('story').innerHTML = STOPS.map((c, i) => c.hero ? `<section class="stop hero" data-i="0" id="top"><h1>${c.title}</h1><p>${c.text}</p><p class="more">${c.more}</p><button class="hush" type="button" data-sound="off"><i aria-hidden="true"></i><span class="say">Turn sound on</span></button></section>` :
     `<section class="stop" data-i="${i}"${c.id ? ` id="${c.id}"` : ''}><div class="panel"><h2>${c.where || c.title}</h2>` +
     (c.role ? `<p class="role">${c.role}${c.when ? `<span>${c.when}</span>` : ''}</p>` : '') + (c.what ? `<p class="what">${c.what}</p>` : '') + ul(c.list) +
     (c.won ? `<ul class="won">${c.won.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join('')}</ul>` : '') +

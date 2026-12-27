@@ -104,9 +104,9 @@ const story = (() => {
     [6.12, .5, 0, 2.6, 118, 10.5, 9, .09, 1.95, 34], [6.55, .4, 0, 2.6, 128, 10.5, 9, .09, 2.2, 34], [6.9, .5, 0, 2.4, 141, 11, 9.4, .14, 1.7, 34],
     [7.18, .85, 0, 2, 150.5, 13.4, 9.4, .26, .22, 34], [7.62, .85, 0, 2, 150.5, 13, 9.2, .28, -.12, 34], [7.84, .7, 2.6, 1.6, 153, 10, 8.8, .45, -.16, 36], [7.98, .5, 0, 2, 162, 10, 9, .6, -.05, 40],
     [8.16, .5, 0, 2.6, 170, 10.6, 9.6, .32, 0, 44], [8.34, .3, 0, 2.8, 174, 10, 9.4, .2, .04, 44], [8.56, .2, 0, 2.2, 178, 10, 9.4, .8, 1.5, 44], [8.76, .2, 0, 2.1, 181, 8, 8, .16, 2.85, 44], [8.93, .2, 0, 2.1, 184, 7.8, 8, .12, 2.9, 44],
-    [9.14, .5, 2, 5, 200, 15, 13, .10, 1.2, 44], [9.28, .8, 1.4, 9, 201, 18, 22, .02, .5, 48], [9.46, 1, 1.2, 14.6, 201, 21, 35, -.20, .06, 52], [9.62, 1, 1.0, 13.6, 201, 20, 33, -.15, .02, 52],
-    [9.86, 1, .8, 8.2, 197, 14.5, 20, .02, .10, 46], [10.08, 1, .1, 1.5, 193.5, 6.4, 5.8, .20, .16, 38], [10.34, 1, .1, 1.5, 193.5, 6.2, 5.6, .20, .30, 38], [10.6, 1, .8, 10.4, 195, 14.5, 17, .08, .26, 40], [10.95, 1, 1.4, 24.2, 199, 15.6, 17.4, .02, .20, 34],
-    [11.3, 1, 1.5, 24.9, 199.5, 15.4, 15.8, .01, .06, 32], [11.7, 1, 1.5, 24.9, 199.5, 15.3, 15.5, .01, -.06, 32], [13, 1, 1.5, 24.9, 199.5, 15.3, 15.5, .01, -.06, 32]
+    [9.14, .5, 2, 5, 200, 15, 13, .10, 1.2, 44], [9.28, .8, 1.4, 9, 201, 18, 22, .02, .5, 48], [9.46, 1, 1.2, 15.6, 201, 22, 38, -.20, .06, 52], [9.62, 1, 1.0, 15.0, 201, 21, 37, -.15, .02, 52],
+    [9.86, 1, .8, 9.6, 197, 15.5, 23, .02, .10, 46], [10.08, 1, .1, 1.5, 193.5, 6.4, 5.8, .20, .16, 38], [10.34, 1, .1, 1.5, 193.5, 6.2, 5.6, .20, .30, 38], [10.6, 1, .8, 12, 195, 16, 21, .08, .26, 40], [10.95, 1, 1.4, 25.4, 199, 17, 19.6, .02, .20, 34],
+    [11.3, 1, 1.5, 26.2, 199.5, 17, 17.8, .01, .06, 32], [11.7, 1, 1.5, 26.2, 199.5, 16.9, 17.5, .01, -.06, 32], [13, 1, 1.5, 26.2, 199.5, 16.9, 17.5, .01, -.06, 32]
   ];
   /* A smooth curve through a table of values. It never overshoots, and never jolts at a row. */
   function flow(rows) {
@@ -128,6 +128,10 @@ const story = (() => {
   const flat = flow([[0, 0], [5.45, 0], [5.56, .25], [5.68, .1], [5.8, 1], [5.88, 1], [6.02, 0], [7.68, 0], [7.8, .95], [7.88, .95], [7.98, 0], [13, 0]]);
   const aim = flow([[0, 9, 60], [3.1, 9, 60], [3.32, 5.5, 47], [3.52, -1.5, 45], [3.62, -4.5, 46], [3.74, -8, 52], [4, -14, 66], [13, -14, 66]]);
 
+  /* How loud the alarm is: it grows as the bug nears production and stops when the glass comes down. */
+  const alarm = flow([[0, .10], [1.5, .16], [3, .28], [4.5, .42], [5.6, .58], [7, .72], [8.2, .86], [9.3, 1], [9.94, 1], [10.12, 0], [13, 0]]);
+  const redsky = $('alarm').style, siren = $('siren').style;
+
   let W = 0, H = 0, tallest = 0, view = {}, marks_ = [], ratio = Math.min(devicePixelRatio || 1, 2);
   /* The page sets the pace: a stop of the story begins when its panel is in the middle of the screen, and plays on while the panel leaves. */
   function measure() {
@@ -146,8 +150,14 @@ const story = (() => {
   const walk = (x, a, b) => { let i = 0; while (i < marks_.length - 2 && x >= marks_[i + 1][a]) i++; const p = marks_[i], q = marks_[i + 1]; return mix(p[b], q[b], clamp((x - p[a]) / (q[a] - p[a]))); };
   const fromScroll = y => walk(y, 0, 1), toScroll = p => walk(p, 1, 0);
 
+  /* ---- warning lights along both edges of the board ---- */
+  const led = new THREE.MeshStandardMaterial({ color: '#5a130c', emissive: '#d8321c', roughness: .25 }), lights = many(new THREE.SphereGeometry(.2, 14, 8, 0, 7, 0, Math.PI / 2), led, 66, false), cups = many(new THREE.CylinderGeometry(.27, .3, .1, 16), paint('#1b1c1f', .5), 66, false);
+  for (let i = 0; i < 66; i++) { o.position.set((i % 2 ? 1 : -1) * 6.9, .1, -8 - Math.floor(i / 2) * 6); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); lights.setMatrixAt(i, o.matrix); cups.setMatrixAt(i, o.matrix); }
+  const turning = new THREE.DirectionalLight('#ff2d14', 0); scene.add(turning);
+  const now_ = {};
+
   /* ---- one frame ---- */
-  const DAY = new THREE.Color('#d9d6d0'), DUSK = new THREE.Color('#84817b'), RED = new THREE.Color(TONE.bug), GREEN = new THREE.Color(TONE.pass), IDLE = new THREE.Color(TONE.idle), ROAD = new THREE.Color('#adaca9'), SHADE = new THREE.Color('#4d4b47'), LIGHT = new THREE.Color('#fffefa');
+  const ALARM = new THREE.Color('#a5463c'), CALM = new THREE.Color('#dde3df'), SUNNY = new THREE.Color('#fff1df'), REDDER = new THREE.Color('#ffb5a2'), haze = new THREE.Color(), DAY = new THREE.Color('#d9d6d0'), DUSK = new THREE.Color('#84817b'), RED = new THREE.Color(TONE.bug), GREEN = new THREE.Color(TONE.pass), IDLE = new THREE.Color(TONE.idle), ROAD = new THREE.Color('#adaca9'), SHADE = new THREE.Color('#4d4b47'), LIGHT = new THREE.Color('#fffefa');
   const L = new THREE.Vector3(-8, 18, 10).normalize(), LX = new THREE.Vector3(0, 1, 0).cross(L).normalize(), LY = L.clone().cross(LX), dusk = $('dusk').style;
   const bump = (p, a, b, c, d) => Math.min(seg(p, a, b), 1 - seg(p, c, d));
   const light = (m, k, c = RED) => { m.color.copy(IDLE).lerp(c, k); m.emissive.copy(m.color).multiplyScalar(.5 * k); };
@@ -218,6 +228,17 @@ const story = (() => {
     scene.fog.near = dist + 12 + wide * .5; scene.fog.far = dist + 74 + wide * 2;
     sun.intensity = 2.7 * (1 - dim * .86); dusk.opacity = dim; document.body.style.setProperty('--dim', dim.toFixed(3));
     if (pose.dim !== dim) { pose.dim = dim; scene.traverse(x => { if (x.material && 'envMapIntensity' in x.material) { x.userData.env ??= x.material.envMapIntensity; x.material.envMapIntensity = x.userData.env * (1 - dim * .62); } }); }
+
+    /* ---- the alarm: red light that turns slowly, and stronger the closer the bug gets ---- */
+    const level = clamp(alarm(p)[0]), beat = calm ? .5 : .5 - .5 * Math.cos(now * 4.4), awake = seg(level, .3, .62), glow = level * (.70 + .30 * mix(.5, beat, awake)), safe = seg(p, 10.02, 10.5);
+    scene.fog.color.lerp(ALARM, glow * .8).lerp(CALM, safe * .8); redsky.opacity = glow * .9;
+    siren.opacity = awake * level * (.22 + .60 * beat);
+    sun.color.copy(SUNNY).lerp(REDDER, glow * .8);
+    turning.intensity = awake * level * (.5 + 2.6 * beat); turning.position.set(Math.sin(now * 2.2 * idle) * 9, 5, Math.cos(now * 2.2 * idle) * 9);
+    led.emissiveIntensity = .12 + level * (.5 + 3.4 * mix(1, beat, awake)); led.emissive.copy(RED).lerp(GREEN, safe); if (safe) led.emissiveIntensity = mix(led.emissiveIntensity, 1.1, safe);
+    door.glow.color.copy(LIGHT).lerp(REDDER, glow * .75);
+    if (Math.abs((pose.haze ?? -1) - glow) > .012 || pose.safe !== safe) { pose.haze = glow; pose.safe = safe; document.body.style.setProperty('--haze', '#' + haze.copy(scene.fog.color).lerp(LIGHT, .22).getHexString()); }
+    now_.level = level; now_.beat = beat; now_.d = d; now_.run = run; now_.fear = fear;
 
     /* the sun travels along, in whole shadow pixels so that edges never shimmer */
     const reach = Math.max(17, wide * .9), sc = sun.shadow.camera, px = 2 * reach / sun.shadow.mapSize.x;
@@ -317,6 +338,23 @@ const story = (() => {
 
   function words(p) { bar.style.transform = `scaleX(${clamp(scrollY / Math.max(1, tallest - innerHeight))})`; }
 
+  /* ---- sound: what the bug passes on its way makes a noise ---- */
+  const sound = makeSound(), CUES = [['p', 2.72, 'page'], ['p', 3.1, 'lamp'], ...[96.2, 104.2, 112.2].map(s => ['run', s, 'gate']), ...ROWS.map(s => ['run', s + 2.35, 'stamp']), ...[S.t0, S.t1, S.t2, S.t3].map(s => ['d', s - 1.5, 'shut']), ['p', 9.93, 'glass'], ['p', 10.12, 'card'], ['p', 10.2, 'calm']];
+  const before = { p: 0, d: 0, run: 0 };
+  function hear() {
+    now_.p = pos; const near = Math.abs(pos - before.p) < .4;
+    now_.events = CUES.filter(([k, at]) => near && before[k] < at && now_[k] >= at).map(c => c[2]);
+    before.p = pos; before.d = now_.d; before.run = now_.run;
+    now_.x = clamp(bug.position.clone().project(cam).x, -1, 1);
+    sound.play({ d: now_.d, x: now_.x, alarm: now_.level, pulse: now_.beat, fear: now_.fear, hidden: pos > 3.3 && pos < 3.86, caught: pos > 9.94, events: now_.events });
+  }
+  const knobs = document.querySelectorAll('[data-sound]');
+  knobs.forEach(b => b.addEventListener('click', async () => {
+    const want = !sound.on; try { await sound.turn(want); } catch { return; }
+    knobs.forEach(x => { x.dataset.sound = want ? 'on' : 'off'; const t = x.querySelector('.say'); t.textContent = want ? 'Turn sound off' : 'Turn sound on'; });
+  }));
+  addEventListener('visibilitychange', () => sound.rest(document.hidden));
+
   /* ---- the loop: the scene follows the scroll on a soft spring ---- */
   let clock = 0, last = 0, pos = 0, speed = 0, held = false, slow = 0, seen = 0;
   function draw() { measure(); pose(pos, clock); words(pos); gl.render(scene, cam); }
@@ -337,7 +375,7 @@ const story = (() => {
       if (Math.abs(goal - pos) > 3) { pos = goal + Math.sign(pos - goal) * 1.2; speed = 0; }
       for (let i = 0; i < 4; i++) { const h = dt / 4; speed += ((goal - pos) * 60 - speed * 15.5) * h; pos = clamp(pos + speed * h, 0, LAST + 1); }
     }
-    draw();
+    draw(); hear();
   }
 
   /* Every material and picture goes to the graphics card before the first scroll, so nothing hitches later. */
@@ -356,7 +394,7 @@ const story = (() => {
   requestAnimationFrame(tickOver);
 
   return {
-    toScroll, fromScroll,
+    toScroll, fromScroll, sound,
     get state() { return { pos, ratio, calls: gl.info.render.calls, tris: gl.info.render.triangles }; },
     /* Used by the tests: where the bug is on the screen, and how large. */
     probe(p) { held = true; pose(p, 5); cam.updateMatrixWorld(); const a = bug.position.clone().project(cam); return { x: (a.x + 1) / 2 * W, y: (1 - a.y) / 2 * H, zoom: 1 / cam.position.distanceTo(bug.position) }; },

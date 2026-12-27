@@ -289,7 +289,7 @@ function makeDoor() {
   const g = new THREE.Group(), { w, h } = DOOR, ink = paint(TONE.ink, .5, .1), box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
   ink.fog = false;
   put(g, join([[box(2.4, h + 6, 2.6), '#fff', at(-w / 2 - 1.2, h / 2 + 3, 0)], [box(2.4, h + 6, 2.6), '#fff', at(w / 2 + 1.2, h / 2 + 3, 0)], [box(w, 6, 2.6), '#fff', at(0, h + 3, 0)]]), ink);
-  const light = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#fffefa', fog: false, toneMapped: false })); light.position.set(0, h / 2, -.4); g.add(light);
+  const light = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#fffefa', fog: false, toneMapped: false })); light.position.set(0, h / 2, -.4); g.add(light); g.glow = light.material;
   g.edge = new THREE.MeshBasicMaterial({ color: '#fffefa', fog: false }); g.edge.toneMapped = false;
   put(g, join([[box(.14, h, .1), '#fff', at(-w / 2 + .07, h / 2, 1.32)], [box(.14, h, .1), '#fff', at(w / 2 - .07, h / 2, 1.32)], [box(w, .14, .1), '#fff', at(0, h - .07, 1.32)]]), g.edge).castShadow = false;
   g.name = label('Production', 17, 4.25, 84, '#fffefa'); g.name.material.fog = false; g.name.position.set(0, h + 3, 1.33); g.add(g.name);

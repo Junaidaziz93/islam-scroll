@@ -8,8 +8,12 @@ async function loadAvatar(url) {
   const std = o => new THREE.MeshStandardMaterial(o);
   const pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const face = await new THREE.TextureLoader().loadAsync(url.replace('avatar.bin', 'skin.jpg')); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 4;
-  const knit = std({ color: '#3c4148', roughness: .95, side: THREE.DoubleSide }), rib = std({ color: '#363b41', roughness: .95, side: THREE.DoubleSide });
-  const look = { cloth: knit, rib, slacks: std({ color: '#6b6965', roughness: .9, side: THREE.DoubleSide }), strap: std({ color: '#d8d6d1', roughness: .6, side: THREE.DoubleSide }), lash: std({ color: '#1a100b', roughness: .6, side: THREE.DoubleSide, transparent: true, opacity: .75 }), hand: std({ color: '#c99578', roughness: .55 }), head: std({ map: face, roughness: .52 }), shoe: std({ color: '#26262a', roughness: .55 }), sole: std({ color: '#f3f2ee', roughness: .7 }) };
+  const cloth = (color, roughness, more) => new THREE.MeshPhysicalMaterial({ color, roughness, side: THREE.DoubleSide, ...more });
+  const look = {
+    cloth: cloth('#173d92', .52, { sheen: .5, sheenColor: new THREE.Color('#6f9bff'), sheenRoughness: .5 }), lining: cloth('#112358', .8), rib: cloth('#122b6c', .8), seam: std({ color: '#0f2358', roughness: .7 }),
+    slacks: std({ color: '#2b2d33', roughness: .85, side: THREE.DoubleSide }), band: std({ color: '#101218', roughness: .6 }), zip: std({ color: '#a9adb3', roughness: .3, metalness: .9 }), cord: std({ color: '#111318', roughness: .8 }),
+    hand: std({ color: '#d9a27f', roughness: .5 }), head: std({ map: face, roughness: .48 }), hair: std({ color: '#2a2120', roughness: .42 }), brow: std({ color: '#241b19', roughness: .6 }), shoe: std({ color: '#e9e8e4', roughness: .45 }), sole: std({ color: '#2a2c31', roughness: .7 })
+  };
   root.parts = {};
   for (const p of meta.parts) {
     const g = new THREE.BufferGeometry(), q = get(Uint16Array, p.pos, p.n * 4), v = new Float32Array(p.n * 3);
@@ -25,40 +29,24 @@ async function loadAvatar(url) {
     const x = new THREE.SkinnedMesh(g, look[p.name]); x.bind(sk, new THREE.Matrix4()); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; root.add(x); root.parts[p.name] = x;
   }
   const head = bones.head, home = head.home, onHead = m => { m.position.copy(home).negate(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; head.add(m); return m; };
-  /* eyes */
-  const iris = pic(256, 128, (g, w, h) => { g.fillStyle = '#e9e2da'; g.fillRect(0, 0, w, h); const x = w * .25, y = h / 2, e = (rx, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, rx, 0, 0, 7); g.fill(); }; e(17, '#1d2418'); e(15, '#4b5a3c'); e(11, '#66734d'); e(7.5, '#050302'); });
-  root.eyes = meta.eyes.map(([x, y, z, r]) => { const e = onHead(new THREE.Mesh(new THREE.SphereGeometry(r, 32, 24), new THREE.MeshStandardMaterial({ map: iris, roughness: .08 }))); e.position.add(new THREE.Vector3(x, y, z)); e.castShadow = false; return e; });
-  /* brows: one thin blade a hair */
-  const hairs = meta.hair, V3 = THREE.Vector3, a = new V3(), b = new V3(), n = new V3(), s = new V3();
+  /* eyes: the picture of the iris sits a quarter of the way round, which is where the eye looks out */
+  const iris = pic(512, 256, (g, w, h) => { g.fillStyle = '#f3eee8'; g.fillRect(0, 0, w, h); const x = w * .25, y = h / 2, e = (r, c, dx = 0, dy = 0) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }; e(45, '#1d0e07'); e(41, '#54290f'); e(33, '#7a4319'); e(21, '#0b0504'); e(8, '#fff', -13, -14); e(4, '#d9c9bc', 13, 13); });
+  root.eyes = meta.eyes.map(([x, y, z, r]) => { const e = onHead(new THREE.Mesh(new THREE.SphereGeometry(r, 40, 28), new THREE.MeshPhysicalMaterial({ map: iris, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 }))); e.position.add(new THREE.Vector3(x, y, z)); e.castShadow = false; return e; });
+  /* glasses */
   {
-    const h = hairs.short, q = get(Uint16Array, h.p, h.n * 4), d = get(Int8Array, h.d, h.n * 8), pos = new Float32Array(h.n * 9), nor = new Float32Array(h.n * 9);
-    for (let i = 0; i < h.n; i++) {
-      a.set(...[0, 1, 2].map(k => h.lo[k] + q[i * 4 + k] / 65535 * h.size[k])); b.set(d[i * 8], d[i * 8 + 1], d[i * 8 + 2]).normalize(); n.set(d[i * 8 + 4], d[i * 8 + 5], d[i * 8 + 6]).normalize();
-      s.crossVectors(b, n).normalize().multiplyScalar(.00042); const l = q[i * 4 + 3] / 1e6;
-      [a.x - s.x, a.y - s.y, a.z - s.z, a.x + s.x, a.y + s.y, a.z + s.z, a.x + b.x * l, a.y + b.y * l, a.z + b.z * l].forEach((x, k) => { pos[i * 9 + k] = x; nor[i * 9 + k] = [n.x, n.y, n.z][k % 3]; });
+    const s = meta.glasses, [ex, ey] = s.eye, V3 = THREE.Vector3, paint = new THREE.MeshPhysicalMaterial({ color: '#0f1d47', roughness: .28, clearcoat: .8 }), glass = new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: .04, transparent: true, opacity: .10, depthWrite: false }), z = Math.max(s.front, s.bridge - .012) + .008;
+    const box = (p, w, h, r) => { p.moveTo(-w + r, h); p.lineTo(w - r, h); p.quadraticCurveTo(w, h, w, h - r); p.lineTo(w * .93, -h + r * 1.6); p.quadraticCurveTo(w * .9, -h, w * .9 - r * 1.6, -h); p.lineTo(-w * .9 + r * 1.6, -h); p.quadraticCurveTo(-w * .9, -h, -w * .93, -h + r * 1.6); p.lineTo(-w, h - r); p.quadraticCurveTo(-w, h, -w + r, h); return p; };
+    const w = ex * .92, h = w * .70, t = .0072, cx = ex * 1.14, wear = m => { m.castShadow = m.receiveShadow = false; return onHead(m); };
+    for (const o of [-1, 1]) {
+      const rim = box(new THREE.Shape(), w, h, .012); rim.holes.push(box(new THREE.Path(), w - t, h - t * 1.1, .009));
+      const g = new THREE.ExtrudeGeometry(rim, { depth: .004, bevelEnabled: true, bevelThickness: .0016, bevelSize: .0016, bevelSegments: 3, curveSegments: 10 }), at = new V3(o * cx, ey - .007, z - .003);
+      const m = wear(new THREE.Mesh(g, paint)); m.position.add(at); m.rotation.y = o * .13;
+      const l = wear(new THREE.Mesh(new THREE.ShapeGeometry(box(new THREE.Shape(), w - t, h - t, .009), 10), glass)); l.position.add(at).add(new V3(0, 0, .002)); l.rotation.y = o * .13;
+      const side = new V3(o * (cx + w * .985), ey + h * .52, z - .012), ear = new V3(o * (s.ear[0] + .004), s.ear[1] + .004, s.ear[2]);
+      const arm = new THREE.CatmullRomCurve3([side, new V3(ear.x * 1.0, side.y, z - .034), ear, ear.clone().add(new V3(-o * .002, -.014, -.016))]);
+      wear(new THREE.Mesh(new THREE.TubeGeometry(arm, 24, .0036, 8), paint));
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-    const m = onHead(new THREE.Mesh(g, std({ color: '#2e1d13', roughness: .7, side: THREE.DoubleSide }))); m.castShadow = false;
-  }
-  /* the badge on the lanyard */
-  {
-    const card = pic(256, 340, (g, w, h) => { g.fillStyle = '#f7f6f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#17181a'; g.fillRect(0, 0, w, 62); g.textAlign = 'center'; g.font = '600 118px "Hanken Grotesk", sans-serif'; g.fillText('QA', w / 2, 224); g.fillStyle = '#b9b6af'; g.fillRect(58, 268, 140, 10); g.fillRect(84, 292, 88, 10); }), chest = bones.spine03;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(.066, .088, .003), [1, 2, 3, 4, 5, 6].map(i => i === 5 ? std({ map: card, roughness: .4 }) : std({ color: '#d8d6d1' }))); m.position.set(...meta.badge).sub(chest.home); m.rotation.x = -.1; m.castShadow = true; m.frustumCulled = false; chest.add(m);
-  }
-  /* the hair: flat locks, each a painted bundle of strands */
-  {
-    const h = hairs.locks, M = h.m, q = get(Uint16Array, h.p, h.n * M * 4), d = get(Int8Array, h.d, h.n * M * 4), pos = [], nor = [], uv = [], idx = [];
-    const at = (i, k, o) => o.set(h.lo[0] + q[(i * M + k) * 4] / 65535 * h.size[0], h.lo[1] + q[(i * M + k) * 4 + 1] / 65535 * h.size[1], h.lo[2] + q[(i * M + k) * 4 + 2] / 65535 * h.size[2]);
-    for (let i = 0; i < h.n; i++) for (let k = 0; k < M; k++) {
-      at(i, Math.max(0, k - 1), a); at(i, Math.min(M - 1, k + 1), b); b.sub(a); at(i, k, a); const j = (i * M + k) * 4; n.set(d[j], d[j + 1], d[j + 2]).normalize(); s.crossVectors(b, n).normalize();
-      const t = k / (M - 1), w = .0135 * (.12 + .88 * Math.sin(Math.min(1, t * 2.4) * Math.PI / 2)) * (1 - .55 * Math.max(0, t - .65) / .35), v = pos.length / 3, u0 = (i % 4) / 4;
-      for (const e of [-1, 1]) { pos.push(a.x + s.x * w * e, a.y + s.y * w * e, a.z + s.z * w * e); const nx = n.clone().addScaledVector(s, e * .45).normalize(); nor.push(nx.x, nx.y, nx.z); uv.push(u0 + (e > 0 ? .245 : .005), 1 - t); }
-      if (k) idx.push(v - 2, v - 1, v, v - 1, v + 1, v);
-    }
-    const strands = pic(256, 256, (g, W, H) => { g.clearRect(0, 0, W, H); let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let c = 0; c < 4; c++) for (let i = 0; i < 46; i++) { const x = c * 64 + 5 + rnd() * 54, edge = Math.abs(x - c * 64 - 32) / 27, l = 34 + rnd() * 60, end = H * (1 - .30 * rnd() - .22 * edge * rnd()); g.strokeStyle = `rgb(${l},${l * .9},${l * .85})`; g.lineWidth = 1.2 + rnd() * 2.2; g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x + rnd() * 6 - 3, end / 2, c * 64 + 32 + (x - c * 64 - 32) * .7, end); g.stroke(); } });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const m = std({ map: strands, color: '#7a5a45', alphaTest: .35, roughness: .58, envMapIntensity: .6, side: THREE.DoubleSide }); m.onBeforeCompile = x => { x.fragmentShader = x.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n if (!gl_FrontFacing) normal = -normal;'); };
-    root.hair = onHead(new THREE.Mesh(g, m));
+    const gap = cx - w; wear(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(-gap - .004, ey + h * .30, z + .002), new V3(0, ey + h * .62, z + .012), new V3(gap + .004, ey + h * .30, z + .002)), 12, .0042, 8), paint));
   }
   /* ---- posing: every bone starts unturned, so a bone's turn is simply "from its first direction to the wanted one" ---- */
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), m4 = new THREE.Matrix4(), world = {};
@@ -92,7 +80,7 @@ async function loadAvatar(url) {
     }
     return world;
   };
-  root.blink = k => { for (const x of ['head', 'lash']) root.parts[x].morphTargetInfluences[0] = k; };
+  root.blink = k => { root.parts.head.morphTargetInfluences[0] = k; };
   root.bones = bones; root.meta = meta;
   return root;
 }

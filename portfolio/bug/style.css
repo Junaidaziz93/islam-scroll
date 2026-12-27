@@ -8,15 +8,23 @@ html{-webkit-text-size-adjust:100%;background:#d6d3cd}
 body{margin:0;color:var(--ink);font:400 17px/1.5 'Hanken Grotesk',system-ui,sans-serif;overflow-x:clip}
 body::before{content:'';position:fixed;z-index:-2;inset:0;height:100lvh;background:radial-gradient(90% 60% at 60% 38%,#efedea,#d6d3cd 75%,#c8c4bd)}
 #dusk{position:fixed;z-index:-2;inset:0;height:100lvh;background:radial-gradient(90% 60% at 60% 38%,#98958f,#7d7a74 75%,#6f6c67);opacity:0}
+#alarm{position:fixed;z-index:-2;inset:0;height:100lvh;background:radial-gradient(90% 60% at 60% 38%,#d58c80,#a5463c 75%,#8d382f);opacity:0}
+#siren{position:fixed;z-index:-1;inset:0;height:100lvh;pointer-events:none;background:radial-gradient(75% 65% at 50% 48%,rgb(200 24 8/0) 55%,rgb(200 24 8/.62));opacity:0}
 #world{position:fixed;z-index:-1;top:0;left:0;width:100%;height:100vh;height:100lvh;display:block}
 h1,h2,h3,p,ul,ol,dl,dd{margin:0;padding:0}ul,ol{list-style:none}
 h1,h2{font-weight:500;letter-spacing:-.025em;line-height:1.08;text-wrap:balance}
 a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}b,h3,dt{font-weight:600}
 :focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 header{position:fixed;z-index:3;inset:0 0 auto;display:flex;justify-content:space-between;padding:6px var(--edge)}
-header{padding-bottom:20px;pointer-events:none}header::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(rgb(222 219 213/.94) 45%,rgb(222 219 213/0));opacity:calc(1 - var(--dim,0)*.75)}header a{pointer-events:auto}
+header{padding-bottom:20px;pointer-events:none}header::before{content:'';position:absolute;z-index:-1;inset:0;background:linear-gradient(var(--haze,#dedbd5) 45%,transparent);opacity:calc(1 - var(--dim,0)*.75)}header a{pointer-events:auto}
 header a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:16px;text-decoration:none}
-header nav{display:flex;gap:22px}header nav a{font-weight:400}
+header nav{display:flex;gap:20px}header nav a{font-weight:400}
+
+[data-sound]{display:inline-flex;align-items:center;min-height:44px;color:inherit;font:500 16px 'Hanken Grotesk',system-ui,sans-serif;background:none;border:0;padding:0;cursor:pointer;pointer-events:auto}
+[data-sound] i{width:22px;height:22px;background:currentColor;--off:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5'/%3E%3C/svg%3E");--on:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11'/%3E%3C/svg%3E");-webkit-mask:var(--off) center/contain no-repeat;mask:var(--off) center/contain no-repeat}
+[data-sound=on] i{-webkit-mask-image:var(--on);mask-image:var(--on)}
+header [data-sound]{min-width:44px;justify-content:center;margin:0 -11px 0 -8px}header .say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.hush{align-self:flex-start;gap:9px;margin-top:18px;padding:0 17px 0 13px!important;border:1px solid var(--ink)!important;border-radius:10px}
 
 #story{position:relative;padding:0 var(--edge)}
 .stop{width:var(--col);scroll-margin-top:72px;padding-bottom:var(--gap)}
@@ -43,8 +51,9 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:cen
 footer a{display:inline-flex;align-items:center;min-height:44px}
 #line{position:fixed;z-index:3;bottom:0;left:0;width:100%;height:3px;background:rgb(23 25 27/.12)}
 #line i{display:block;height:100%;background:var(--ink);transform-origin:0 0;transform:scaleX(0)}
-.flat #world,.flat #line{display:none}.flat{--gap:28px}.flat .hero{min-height:0;padding-top:90px}
+.flat #world,.flat [data-sound],.flat #siren,.flat #alarm,.flat #line{display:none}.flat{--gap:28px}.flat .hero{min-height:0;padding-top:90px}
 
+@media(max-width:420px){.links a,.links button{padding:0 13px}}
 @media(min-width:900px) and (min-aspect-ratio:11/10){
 :root{--edge:max(6vw,calc(50vw - 640px));--col:min(37vw,480px);--pad:28px;--gap:64vh}
 .hero{justify-content:center;padding-bottom:0}h1{font-size:clamp(64px,6.4vw,96px);margin-bottom:20px}.hero p{font-size:22px}.hero .more{font-size:18px;margin-top:18px}
