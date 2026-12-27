@@ -1,0 +1,68 @@
+# Builds the web version and puts it on GitHub Pages, and renews the lists of Shorts every six hours.
+# Once, by hand: make the repository public, then Settings > Pages > Source: GitHub Actions.
+name: Web version
+on:
+  push:
+    branches: [main, web-app]
+    paths: ['src/assets/**', 'web/**', '.github/workflows/web.yml']
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+  public:
+permissions:
+  contents: read
+concurrency: web
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: read
+      actions: write      # only for the last step
+    outputs:
+      live: ${{ steps.pages.outputs.live }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if url=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null); then
+            echo "live=true" >> "$GITHUB_OUTPUT"; echo "url=${url%/}/" >> "$GITHUB_OUTPUT"
+          else
+            echo "live=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not switched on yet: Settings > Pages > Source: GitHub Actions"
+          fi
+      - run: node web/build.mjs site
+      - name: Lists of Shorts from YouTube
+        if: steps.pages.outputs.live == 'true' || github.event_name != 'schedule'
+        env:
+          SITE_URL: ${{ steps.pages.outputs.url }}
+        run: node web/videos.mjs site/videos $SITE_URL
+      - if: steps.pages.outputs.live == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      # GitHub stops the schedule of a public repository after 60 days without a change. Switching it on again starts the count anew.
+      - if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/enable"
+  deploy:
+    needs: build
+    if: needs.build.outputs.live == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

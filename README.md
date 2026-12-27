@@ -6,6 +6,19 @@ A personal Android app: an endless feed of Quran ayahs (with Urdu translation), 
 - `src/java/`: the Android shell (photo picking, sharing, HadeethEnc relay)
 - `test/`: browser tests (Playwright) and Android shell tests (Robolectric 3.8, JDK 8)
 
+## Web version
+The same app as a website, free on GitHub Pages: no account, no server, nothing about the visitor is sent to us.
+
+    node web/build.mjs site && node web/videos.mjs site/videos
+
+`web/web.js` does in a browser what the Android shell does on a phone, `web/after.js` changes the few pages that speak of a phone, and `web/sw.js` keeps the user's pictures and the interface in the browser. `src/assets` is shared and has nothing of the web in it. YouTube does not answer other websites, so `web/videos.mjs` makes the lists of Shorts; `.github/workflows/web.yml` runs it every six hours and publishes the site.
+
+To publish your own copy: make the repository public, then Settings > Pages > Source: GitHub Actions, and run the workflow "Web version" once.
+
+Not in the web version: adding your own YouTube channels, and notifications while the site is closed.
+
+Test: `node test/web.js SITE_PARENT_FOLDER`, explained in the file.
+
 ## Build
 No Gradle. On Ubuntu:
 
