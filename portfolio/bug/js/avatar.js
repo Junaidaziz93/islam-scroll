@@ -1,18 +1,17 @@
-/* The person in the last scene: a figure with bones, read from one small file. */
+/* The person in the last scene: a figure with bones, read from one small file. The body, clothes, face and hair come from Microsoft Rocketbox (MIT licence, see avatar/LICENSE). */
 async function loadAvatar(url) {
   const buf = await (await fetch(url)).arrayBuffer(), len = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, len))), base = 4 + len;
   const root = new THREE.Group(), bones = {}, list = [];
   meta.bones.forEach(([name, up, p]) => { const b = new THREE.Bone(); b.name = name; b.home = new THREE.Vector3(...p); if (up < 0) { b.position.copy(b.home); root.add(b); } else { b.position.copy(b.home).sub(list[up].home); list[up].add(b); } list.push(b); bones[name] = b; });
   root.updateMatrixWorld(true);
   const sk = new THREE.Skeleton(list), get = (T, at, n) => new T(buf, base + at, n);
-  const std = o => new THREE.MeshStandardMaterial(o);
-  const pic = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-  const face = await new THREE.TextureLoader().loadAsync(url.replace('avatar.bin', 'skin.jpg')); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 4;
-  const cloth = (color, roughness, more) => new THREE.MeshPhysicalMaterial({ color, roughness, side: THREE.DoubleSide, ...more });
+  const std = o => new THREE.MeshStandardMaterial(o), dir = url.slice(0, url.lastIndexOf('/') + 1), loader = new THREE.TextureLoader();
+  const load = async (name, colour) => { const t = await loader.loadAsync(dir + name); if (colour) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const [body, bodyN, face, faceN, locks] = await Promise.all([load('body.webp', 1), load('body-n.webp'), load('head.webp', 1), load('head-n.webp'), load('hair.webp', 1)]);
   const look = {
-    cloth: cloth('#173d92', .52, { sheen: .5, sheenColor: new THREE.Color('#6f9bff'), sheenRoughness: .5 }), lining: cloth('#112358', .8), rib: cloth('#122b6c', .8), seam: std({ color: '#0f2358', roughness: .7 }),
-    slacks: std({ color: '#2b2d33', roughness: .85, side: THREE.DoubleSide }), band: std({ color: '#101218', roughness: .6 }), zip: std({ color: '#a9adb3', roughness: .3, metalness: .9 }), cord: std({ color: '#111318', roughness: .8 }),
-    hand: std({ color: '#d9a27f', roughness: .5 }), head: std({ map: face, roughness: .48 }), hair: std({ color: '#2a2120', roughness: .42 }), brow: std({ color: '#241b19', roughness: .6 }), shoe: std({ color: '#e9e8e4', roughness: .45 }), sole: std({ color: '#2a2c31', roughness: .7 })
+    body: std({ map: body, normalMap: bodyN, roughness: .82 }), head: std({ map: face, normalMap: faceN, roughness: .56 }),
+    eye: new THREE.MeshPhysicalMaterial({ map: face, roughness: .5, envMapIntensity: .5, clearcoat: .5, clearcoatRoughness: .06 }),
+    hair: std({ map: locks, transparent: true, alphaTest: .2, side: THREE.DoubleSide, roughness: .6 })
   };
   root.parts = {};
   for (const p of meta.parts) {
@@ -29,24 +28,22 @@ async function loadAvatar(url) {
     const x = new THREE.SkinnedMesh(g, look[p.name]); x.bind(sk, new THREE.Matrix4()); x.castShadow = x.receiveShadow = true; x.frustumCulled = false; root.add(x); root.parts[p.name] = x;
   }
   const head = bones.head, home = head.home, onHead = m => { m.position.copy(home).negate(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; head.add(m); return m; };
-  /* eyes: the picture of the iris sits a quarter of the way round, which is where the eye looks out */
-  const iris = pic(512, 256, (g, w, h) => { g.fillStyle = '#f3eee8'; g.fillRect(0, 0, w, h); const x = w * .25, y = h / 2, e = (r, c, dx = 0, dy = 0) => { g.fillStyle = c; g.beginPath(); g.arc(x + dx, y + dy, r, 0, 7); g.fill(); }; e(45, '#1d0e07'); e(41, '#54290f'); e(33, '#7a4319'); e(21, '#0b0504'); e(8, '#fff', -13, -14); e(4, '#d9c9bc', 13, 13); });
-  root.eyes = meta.eyes.map(([x, y, z, r]) => { const e = onHead(new THREE.Mesh(new THREE.SphereGeometry(r, 40, 28), new THREE.MeshPhysicalMaterial({ map: iris, roughness: .12, clearcoat: 1, clearcoatRoughness: .05 }))); e.position.add(new THREE.Vector3(x, y, z)); e.castShadow = false; return e; });
+  root.eyes = [bones['eye.L'], bones['eye.R']];
   /* glasses */
   {
-    const s = meta.glasses, [ex, ey] = s.eye, V3 = THREE.Vector3, paint = new THREE.MeshPhysicalMaterial({ color: '#0f1d47', roughness: .28, clearcoat: .8 }), glass = new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: .04, transparent: true, opacity: .10, depthWrite: false }), z = Math.max(s.front, s.bridge - .012) + .008;
+    const s = meta.glasses, [ex, ey] = s.eye, V3 = THREE.Vector3, paint = new THREE.MeshPhysicalMaterial({ color: '#0b1430', roughness: .3, clearcoat: .7 }), glass = new THREE.MeshPhysicalMaterial({ color: '#fff', roughness: .04, transparent: true, opacity: .05, depthWrite: false }), z = Math.max(s.front, s.bridge - .012) + .008;
     const box = (p, w, h, r) => { p.moveTo(-w + r, h); p.lineTo(w - r, h); p.quadraticCurveTo(w, h, w, h - r); p.lineTo(w * .93, -h + r * 1.6); p.quadraticCurveTo(w * .9, -h, w * .9 - r * 1.6, -h); p.lineTo(-w * .9 + r * 1.6, -h); p.quadraticCurveTo(-w * .9, -h, -w * .93, -h + r * 1.6); p.lineTo(-w, h - r); p.quadraticCurveTo(-w, h, -w + r, h); return p; };
-    const w = ex * .92, h = w * .70, t = .0072, cx = ex * 1.14, wear = m => { m.castShadow = m.receiveShadow = false; return onHead(m); };
+    const w = .0285, h = .0200, t = .0030, cx = ex * 1.14, wear = m => { m.castShadow = m.receiveShadow = false; return onHead(m); };
     for (const o of [-1, 1]) {
-      const rim = box(new THREE.Shape(), w, h, .012); rim.holes.push(box(new THREE.Path(), w - t, h - t * 1.1, .009));
-      const g = new THREE.ExtrudeGeometry(rim, { depth: .004, bevelEnabled: true, bevelThickness: .0016, bevelSize: .0016, bevelSegments: 3, curveSegments: 10 }), at = new V3(o * cx, ey - .007, z - .003);
+      const rim = box(new THREE.Shape(), w, h, .009); rim.holes.push(box(new THREE.Path(), w - t, h - t, .007));
+      const g = new THREE.ExtrudeGeometry(rim, { depth: .0022, bevelEnabled: true, bevelThickness: .0008, bevelSize: .0008, bevelSegments: 3, curveSegments: 10 }), at = new V3(o * cx, ey - .004, z - .004);
       const m = wear(new THREE.Mesh(g, paint)); m.position.add(at); m.rotation.y = o * .13;
-      const l = wear(new THREE.Mesh(new THREE.ShapeGeometry(box(new THREE.Shape(), w - t, h - t, .009), 10), glass)); l.position.add(at).add(new V3(0, 0, .002)); l.rotation.y = o * .13;
+      const l = wear(new THREE.Mesh(new THREE.ShapeGeometry(box(new THREE.Shape(), w - t, h - t, .007), 10), glass)); l.position.add(at).add(new V3(0, 0, .002)); l.rotation.y = o * .13;
       const side = new V3(o * (cx + w * .985), ey + h * .52, z - .012), ear = new V3(o * (s.ear[0] + .004), s.ear[1] + .004, s.ear[2]);
-      const arm = new THREE.CatmullRomCurve3([side, new V3(ear.x * 1.0, side.y, z - .034), ear, ear.clone().add(new V3(-o * .002, -.014, -.016))]);
-      wear(new THREE.Mesh(new THREE.TubeGeometry(arm, 24, .0036, 8), paint));
+      const arm = new THREE.CatmullRomCurve3([side, new V3((side.x + ear.x) / 2, side.y, z - .06), ear, ear.clone().add(new V3(-o * .002, -.012, -.022))]);
+      wear(new THREE.Mesh(new THREE.TubeGeometry(arm, 24, .0018, 8), paint));
     }
-    const gap = cx - w; wear(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(-gap - .004, ey + h * .30, z + .002), new V3(0, ey + h * .62, z + .012), new V3(gap + .004, ey + h * .30, z + .002)), 12, .0042, 8), paint));
+    const gap = cx - w; wear(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new V3(-gap - .004, ey + h * .30, z + .002), new V3(0, ey + h * .62, z + .003), new V3(gap + .004, ey + h * .30, z + .002)), 12, .0017, 8), paint));
   }
   /* ---- posing: every bone starts unturned, so a bone's turn is simply "from its first direction to the wanted one" ---- */
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), m4 = new THREE.Matrix4(), world = {};

@@ -160,50 +160,100 @@ function makeSource() {
   return g;
 }
 
-/* ---- the bug ---- */
-function limb(a, b, r) {
-  const u = new THREE.Vector3(...a), v = new THREE.Vector3(...b), d = v.clone().sub(u), l = d.length();
-  return new THREE.CapsuleGeometry(r, l, 3, 8).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())).translate(...u.add(v).multiplyScalar(.5).toArray());
+/* ---- the bug: a seven-spot ladybird, built the way the insect is ---- */
+/* A tube that follows points and changes its thickness on the way. */
+function tube(points, radii, colour, round = 9, flat = 1) {
+  const path = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))), n = (points.length - 1) * 5, g = new THREE.TubeGeometry(path, n, 1, round), P = g.attributes.position, c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const t = i / n * (radii.length - 1), k = Math.min(radii.length - 2, Math.floor(t)), e = t - k, r = radii[k] + (radii[k + 1] - radii[k]) * e * e * (3 - 2 * e);
+    path.getPointAt(i / n, c);
+    for (let j = 0; j <= round; j++) { const at_ = i * (round + 1) + j; v.fromBufferAttribute(P, at_).sub(c); v.multiplyScalar(r); v.z *= flat; P.setXYZ(at_, c.x + v.x, c.y + v.y, c.z + v.z); }
+  }
+  g.computeVertexNormals();
+  return [g, colour];
 }
-const LEG = join([[limb([0, 0, 0], [.27, .11, .01], .046), TONE.ink], [limb([.27, .11, .01], [.41, -.17, -.02], .029), TONE.ink], [limb([.41, -.17, -.02], [.49, -.275, .01], .018), TONE.ink], [limb([.49, -.275, .01], [.54, -.285, .05], .011), TONE.ink],
-  ...[.25, .45, .65, .85].map(k => [limb([.27 + .14 * k, .11 - .28 * k, 0], [.31 + .14 * k, .08 - .28 * k, .03], .006), TONE.ink])]);
-const FEELER = join([...[0, 1, 2, 3, 4].map(i => { const q = i / 5, p = k => [.03 + .10 * k, .20 * Math.sin(k * 1.9), .08 + .34 * k]; return [limb(p(q), p(q + .17), .0165 - q * .006), TONE.ink]; }), [new THREE.SphereGeometry(.032, 10, 8), TONE.ink, at(.13, .19, .43, 0, 0, 0, .8, .8, 1.3)]]);
-/* The shell of a ladybird: a dome that is cut along the middle, with seven spots. */
-function shellPicture() {
-  const p = picture(1024, 512), c = p.g, b = chart(1024, 512), q = b.g, rnd = seeded(5);
-  const grad = c.createLinearGradient(0, 0, 0, 512); grad.addColorStop(0, '#d42a14'); grad.addColorStop(.35, '#c21f0e'); grad.addColorStop(.55, '#8d1408'); c.fillStyle = grad; c.fillRect(0, 0, 1024, 512); q.fillStyle = '#808080'; q.fillRect(0, 0, 1024, 512);
-  for (let i = 0; i < 9000; i++) { const x = rnd() * 1024, y = rnd() * 512; q.fillStyle = `rgba(0,0,0,${rnd() * .28})`; q.beginPath(); q.arc(x, y, 1 + rnd() * 1.6, 0, 7); q.fill(); c.fillStyle = rnd() > .5 ? 'rgba(255,120,70,.05)' : 'rgba(60,0,0,.06)'; c.fillRect(x, y, 3, 2); }
-  p.t.needsUpdate = b.t.needsUpdate = true;
-  return [p.t, b.t];
+const hair = (x, y, z, dx, dy, dz, l = .035, r = .0022) => [new THREE.ConeGeometry(r, l, 3).translate(0, l / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize())), '#4a3a2c', at(x, y, z)];
+const HORN = '#15110f', AMBER = '#4a2c18';
+/* thigh, shin with its bristles, a foot of three pads and two claws */
+const LEG = join([
+  tube([[0, -.02, 0], [.12, .045, 0], [.275, .095, 0]], [.034, .056, .046, .03], HORN, 12, .72), [new THREE.SphereGeometry(.031, 12, 8), HORN, at(.278, .094, 0)],
+  tube([[.278, .096, 0], [.345, -.03, -.008], [.405, -.185, -.012]], [.022, .027, .027, .03], HORN, 10, .8),
+  tube([[.405, -.188, -.012], [.424, -.225, -.006], [.44, -.250, 0]], [.014, .022, .020], AMBER, 8), tube([[.44, -.248, 0], [.462, -.268, .008], [.486, -.279, .014]], [.012, .021, .016], AMBER, 8), tube([[.486, -.277, .014], [.516, -.276, .02], [.545, -.285, .026]], [.010, .010, .013], AMBER, 7),
+  tube([[.543, -.282, .026], [.566, -.279, .038], [.578, -.291, .046]], [.007, .005, .001], HORN, 5), tube([[.543, -.282, .026], [.568, -.279, .020], [.582, -.291, .016]], [.007, .005, .001], HORN, 5),
+  ...Array.from({ length: 22 }, (_, i) => { const k = (i + .5) / 22, a = i * 2.4; return hair(.285 + .12 * k + Math.cos(a) * .018, .08 - .265 * k + Math.cos(a) * .008, Math.sin(a) * .02, .55 + Math.cos(a), -.75, Math.sin(a) * 1.1, .036); }),
+  ...Array.from({ length: 12 }, (_, i) => { const k = (i + .5) / 12, a = i * 2.4; return hair(.04 + .22 * k, .0 + .10 * k - .035, Math.sin(a) * .026, .5, -.8, Math.sin(a), .028); })
+]);
+/* a feeler: eleven short links, the last three thick */
+const FEELER = join(Array.from({ length: 10 }, (_, i) => {
+  const p = k => [.02 + .125 * k + .02 * Math.sin(k * 5), .012 + .075 * Math.sin(k * 2.3), .02 + .20 * k], r = i > 6 ? .0165 : i ? .0085 : .013, a = p(i / 10), b = p((i + .92) / 10);
+  return tube([a, a.map((x, j) => (x + b[j]) / 2), b], [r * .7, r, r * .72], i > 6 ? HORN : AMBER, 8);
+}));
+/* Half a ball, shaped by "form" and unrolled from its top, so that a picture lies on it without stretching. */
+function dome(form, end, ring = 40, turn = 96) {
+  const g = new THREE.BufferGeometry(), P = [], U = [], I = [];
+  for (let i = 0; i <= ring; i++) for (let j = 0; j <= turn; j++) { const t = i / ring * end, a = j / turn * Math.PI * 2; P.push(...form(t, a)); U.push(.5 + .5 * i / ring * Math.sin(a), .5 + .5 * i / ring * Math.cos(a)); }
+  for (let i = 0; i < ring; i++) for (let j = 0; j < turn; j++) { const a = i * (turn + 1) + j, b = a + turn + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  const N = g.attributes.normal; for (let i = 0; i <= ring; i++) { const a = i * (turn + 1), b = a + turn, x = N.getX(a) + N.getX(b), y = N.getY(a) + N.getY(b), z = N.getZ(a) + N.getZ(b), l = Math.hypot(x, y, z); for (const k of [a, b]) N.setXYZ(k, x / l, y / l, z / l); }
+  for (let j = 0; j <= turn; j++) N.setXYZ(j, 0, 1, 0);
+  return g;
+}
+const bow = (x, n) => Math.sign(x) * Math.pow(Math.abs(x), n);
+const CASE = (t, a) => {
+  const s = Math.sin(t), rim = Math.max(0, t - 1.42), x = bow(Math.sin(a), .90) * s, z = bow(Math.cos(a), .92) * s, front = Math.max(0, z), out = 1 + rim * .16;
+  const X = x * .475 * (1 - front * front * .10) * out, Z = (z > 0 ? z * .50 : z * .66 * (1 - .06 * (1 - x * x) * s)) * out, seam = Math.exp(-((X / .010) ** 2)) * .008;
+  return [X, bow(Math.cos(t), .86) * .40 - seam - rim * .02, Z];
+};
+/* the red of the wing cases, with the seven spots, the pale marks at the front, the line down the middle and thousands of tiny pits */
+function casePicture() {
+  const S = 1024, p = picture(S, S), c = p.g, b = chart(S, S), q = b.g, rnd = seeded(5), X = x => S / 2 + x * S / 2, Y = z => S / 2 - z * S / 2;
+  const grad = c.createRadialGradient(S / 2, S * .42, 30, S / 2, S / 2, S * .52); grad.addColorStop(0, '#d2280c'); grad.addColorStop(.5, '#c41f09'); grad.addColorStop(.8, '#a81606'); grad.addColorStop(.93, '#8a1206'); grad.addColorStop(1, '#5e0c05'); c.fillStyle = grad; c.fillRect(0, 0, S, S);
+  q.fillStyle = '#808080'; q.fillRect(0, 0, S, S);
+  /* clouds of lighter and darker red, as pigment is never even */
+  for (let i = 0; i < 420; i++) { const x = rnd() * S, y = rnd() * S, r = 20 + rnd() * 70, w = c.createRadialGradient(x, y, 0, x, y, r), k = rnd() > .5 ? '235,84,20' : '88,6,0'; w.addColorStop(0, `rgba(${k},.075)`); w.addColorStop(1, `rgba(${k},0)`); c.fillStyle = w; c.fillRect(x - r, y - r, r * 2, r * 2); }
+  const blob = (x, z, rx, rz, tilt, colour, soft, wild = .07) => { c.save(); c.filter = `blur(${soft}px)`; c.translate(X(x), Y(z)); c.rotate(tilt); c.fillStyle = colour; c.beginPath(); const f1 = rnd() * 6, f2 = rnd() * 6; for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, r = 1 + wild * Math.sin(a * 2 + f1) + wild * .6 * Math.sin(a * 3 + f2); c.lineTo(Math.cos(a) * rx * S / 2 * r, Math.sin(a) * rz * S / 2 * r); } c.fill(); c.restore(); };
+  for (const s of [-1, 1]) {
+    blob(s * .13, .80, .12, .065, s * .5, '#e9d9b8', 5);
+    for (const [x, z, r, k] of [[.55, .34, .115, 1.05], [.35, -.12, .145, 1.12], [.56, -.50, .115, 1.0]]) { blob(s * x, z, r * 1.16, r * k * 1.16, s * .3, 'rgba(236,96,28,.42)', 9); blob(s * x, z, r, r * k, s * .3, '#0d0a09', 2.2); }
+  }
+  blob(0, .62, .155, .15, 0, '#0d0a09', 2.2, .03); blob(0, .80, .05, .10, 0, '#0b0908', 2);
+  c.fillStyle = 'rgba(40,4,0,.8)'; c.fillRect(S / 2 - 1.5, S * .2, 3, S * .8); c.fillStyle = 'rgba(70,8,0,.25)'; c.fillRect(S / 2 - 6, S * .2, 12, S * .8);
+  for (let i = 0; i < 15000; i++) { const x = rnd() * S, y = rnd() * S, r = .8 + rnd() * 1.1; q.fillStyle = `rgba(0,0,0,${.15 + rnd() * .35})`; q.beginPath(); q.arc(x, y, r, 0, 7); q.fill(); c.fillStyle = 'rgba(40,2,0,.16)'; c.fillRect(x - .7, y - .7, 1.6, 1.6); }
+  p.t.needsUpdate = b.t.needsUpdate = true; return [p.t, b.t];
+}
+/* the neck shield: black, with a pale patch on each front corner */
+function shieldPicture() {
+  const S = 512, p = picture(S, S), c = p.g, rnd = seeded(9); c.fillStyle = '#0e0c0b'; c.fillRect(0, 0, S, S);
+  c.filter = 'blur(3px)'; c.fillStyle = '#e8dcc0'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(S / 2 + s * 128, 92); c.quadraticCurveTo(S / 2 + s * 250, 110, S / 2 + s * 246, 236); c.quadraticCurveTo(S / 2 + s * 190, 232, S / 2 + s * 150, 180); c.closePath(); c.fill(); } c.filter = 'none';
+  for (let i = 0; i < 5000; i++) { c.fillStyle = rnd() > .5 ? 'rgba(90,80,72,.10)' : 'rgba(0,0,0,.16)'; c.fillRect(rnd() * S, rnd() * S, 2, 2); }
+  p.t.needsUpdate = true; return p.t;
+}
+/* an insect's eye: hundreds of small lenses */
+function eyePicture() {
+  const b = chart(256, 256), q = b.g; q.fillStyle = '#404040'; q.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 26; y++) for (let x = 0; x < 26; x++) { const X = x * 10 + (y % 2) * 5, Y = y * 10, w = q.createRadialGradient(X, Y, 0, X, Y, 5.4); w.addColorStop(0, '#fff'); w.addColorStop(1, '#303030'); q.fillStyle = w; q.beginPath(); q.arc(X, Y, 5.2, 0, 7); q.fill(); }
+  b.t.needsUpdate = true; return b.t;
 }
 function makeBug() {
-  const g = new THREE.Group(), body = new THREE.Group(), ball = (a = 28, b = 18) => new THREE.SphereGeometry(1, a, b), ink = TONE.ink;
-  const [skin, grain] = shellPicture(), gloss = o => new THREE.MeshPhysicalMaterial(Object.assign({ roughness: .32, clearcoat: 1, clearcoatRoughness: .06 }, o));
-  const shine = gloss({ vertexColors: true, roughness: .38 }), dark = gloss({ color: '#121314' });
-  /* two wing cases, each its own half dome */
-  g.wings = [-1, 1].map(s => {
-    const w = new THREE.Group(), geo = new THREE.SphereGeometry(1, 40, 26, s > 0 ? Math.PI / 2 : -Math.PI / 2, Math.PI, 0, Math.PI * .56), m = put(w, geo, gloss({ map: skin, bumpMap: grain, bumpScale: .35, side: THREE.DoubleSide }), s * .006, .08, -.16);
-    m.scale.set(.44, .37, .62);
-    for (const [x, z, r] of [[.21, .22, .085], [.27, -.16, .10], [.14, -.40, .075]]) { const y = Math.sqrt(Math.max(0, 1 - (x / .44) ** 2 - (z / .62) ** 2)) * .37, d = put(w, ball(20, 10), dark, s * (x + .004), .08 + y - .004, -.16 + z), n = new THREE.Vector3(s * x / .1936, y / .1369, z / .3844).normalize(); d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); d.scale.set(r, .012, r * 1.08); d.castShadow = false; }
-    body.add(w); return w;
-  });
-  put(body, join([[ball(), ink, at(0, .02, -.14, 0, 0, 0, .385, .20, .57)], [ball(32, 20), ink, at(0, .115, .33, .12, 0, 0, .315, .215, .19)],
-    ...[-1, 1].map(s => [ball(16, 10), '#e9e4d8', at(s * .225, .20, .40, .5, s * .5, s * -.7, .072, .02, .085)])]), shine);
-  const head = new THREE.Group(); head.position.set(0, .09, .49);
-  put(head, join([[ball(28, 18), ink, at(0, 0, 0, 0, 0, 0, .215, .165, .18)], [ball(14, 10), '#2b1d18', at(0, -.075, .13, 0, 0, 0, .10, .045, .07)], ...[-1, 1].map(s => [limb([s * .06, -.09, .16], [s * .10, -.15, .23], .016), ink])]), shine);
-  g.eyes = [-1, 1].map(s => {
-    const e = new THREE.Group(); e.position.set(s * .118, .085, .10);
-    put(e, ball(24, 16), gloss({ color: '#efe9df', roughness: .12 })).scale.setScalar(.098);
-    e.dot = put(e, ball(18, 12), gloss({ color: '#070707', roughness: .05 }), 0, 0, .058); e.dot.scale.setScalar(.054);
-    e.lid = put(e, new THREE.SphereGeometry(.105, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), dark);
-    e.children.forEach(x => x.castShadow = false);
-    head.add(e); return e;
-  });
-  g.feelers = [-1, 1].map(s => { const f = new THREE.Group(); put(f, FEELER, shine).scale.x = s; f.position.set(s * .06, .11, .08); head.add(f); return f; });
+  const g = new THREE.Group(), body = new THREE.Group(), [skin, pits] = casePicture(), gloss = o => new THREE.MeshPhysicalMaterial({ roughness: .42, clearcoat: 1, clearcoatRoughness: .09, ...o });
+  const horn = gloss({ vertexColors: true, roughness: .5, clearcoat: .55, clearcoatRoughness: .25 });
+  put(body, dome(CASE, 1.76), gloss({ map: skin, color: '#d9b4a8', envMapIntensity: .85, bumpMap: pits, bumpScale: .7, side: THREE.DoubleSide }), 0, .07, -.13);
+  /* belly and chest, seen between the legs */
+  put(body, join([[new THREE.SphereGeometry(1, 32, 18), HORN, at(0, .035, -.16, 0, 0, 0, .405, .125, .55)], [new THREE.SphereGeometry(1, 28, 16), HORN, at(0, .045, .30, 0, 0, 0, .27, .12, .16)]]), horn);
+  put(body, dome((t, a) => { const s = Math.sin(t), x = bow(Math.sin(a), .8) * s, z = bow(Math.cos(a), .75) * s; return [x * .325 * (1 - Math.max(0, z) * .20), Math.cos(t) * .175 - Math.abs(x) ** 3 * .035, z * .165 + (z > 0 ? x * x * .055 : -x * x * .02)]; }, 1.8, 24, 64), gloss({ map: shieldPicture(), roughness: .5, side: THREE.DoubleSide }), 0, .125, .355);
+  const head = new THREE.Group(), tip = (s, ...p) => [new THREE.SphereGeometry(1, 14, 10), ...p]; head.position.set(0, .09, .49);
+  const face = new THREE.SphereGeometry(1, 32, 22);
+  put(head, join([[face, HORN, at(0, .008, .0, .25, 0, 0, .175, .118, .125)], [face, HORN, at(0, -.045, .085, .5, 0, 0, .092, .05, .06)], [face, AMBER, at(0, -.076, .115, .3, 0, 0, .055, .018, .035)],
+    ...[-1, 1].flatMap(s => [tip(s, '#e6d9bd', at(s * .083, .062, .078, .75, s * .2, 0, .021, .008, .028)),
+      tube([[s * .06, -.07, .115], [s * .062, -.092, .155], [s * .018, -.098, .178]], [.017, .013, .003], AMBER, 7), tube([[s * .085, -.075, .08], [s * .115, -.108, .125], [s * .098, -.135, .155]], [.009, .011, .017], HORN, 7)]),
+    ...Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, r = .03 + .10 * Math.sqrt(i / 26); return hair(Math.cos(a) * r, .035 + Math.sin(a) * r * .45, .115 - r * .35, Math.cos(a) * .5, .5, 1, .022, .0016); })]), horn);
+  const facets = eyePicture();
+  for (const s of [-1, 1]) { const e = put(head, new THREE.SphereGeometry(1, 26, 18), gloss({ color: '#171210', bumpMap: facets, bumpScale: .8, roughness: .3, clearcoat: .7 }), s * .138, .028, .040); e.scale.set(.052, .062, .066); e.castShadow = false; }
+  g.feelers = [-1, 1].map(s => { const f = new THREE.Group(); put(f, FEELER, horn).scale.x = s; f.position.set(s * .088, .012, .098); head.add(f); return f; });
   body.add(head); g.add(body);
-  g.legs = [[.22, .55], [-.06, 0], [-.34, -.5]].flatMap(([z, a], i) => [-1, 1].map(s => {
-    const l = new THREE.Group(), m = put(l, LEG, shine); m.scale.x = s;
-    l.position.set(s * .24, .29, z); l.side = s; l.rest = -s * a; l.beat = (i + (s > 0)) % 2; g.add(l); return l;
+  g.legs = [[.22, .62], [-.05, -.08], [-.32, -.66]].flatMap(([z, a], i) => [-1, 1].map(s => {
+    const l = new THREE.Group(), m = put(l, LEG, horn); m.scale.x = s;
+    l.position.set(s * .23, .29, z); l.side = s; l.rest = -s * a; l.beat = (i + (s > 0)) % 2; g.add(l); return l;
   }));
   /* the soft dark patch where it stands */
   const p = picture(128, 128), q = p.g.createRadialGradient(64, 64, 6, 64, 64, 62); q.addColorStop(0, 'rgba(10,9,8,.62)'); q.addColorStop(1, 'rgba(10,9,8,0)'); p.g.fillStyle = q; p.g.fillRect(0, 0, 128, 128); p.t.needsUpdate = true;

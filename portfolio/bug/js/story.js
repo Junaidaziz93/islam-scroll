@@ -88,7 +88,7 @@ const story = (() => {
   const SIZE = 17, HELD = -.035;
   let figure = null;
   const magnifier = makeLens(); magnifier.scale.setScalar(.052);
-  loadAvatar('avatar/avatar.bin').then(a => { figure = a; person.add(a, magnifier); warm(); if (held) draw(); }).catch(() => {});
+  loadAvatar('avatar/avatar.bin?v=7').then(a => { figure = a; person.add(a, magnifier); warm(); if (held) draw(); }).catch(() => {});
 
   /* ---- where the bug is at each point of the story ---- */
   const GO = [[0, 0], [1.1, 0], [2, reachOf(13)], [2.62, S.page], [3, reachOf(38)], [3.3, S.hide], [3.84, S.hide], [4.12, reachOf(58)], [5, reachOf(83)], [5.3, S.dev], [5.56, S.qa], [5.82, S.uat], [6.08, reachOf(117)], [6.94, S.stamped],
@@ -105,8 +105,8 @@ const story = (() => {
     [7.18, .85, 0, 2, 150.5, 13.4, 9.4, .26, .22, 34], [7.62, .85, 0, 2, 150.5, 13, 9.2, .28, -.12, 34], [7.84, .7, 2.6, 1.6, 153, 10, 8.8, .45, -.16, 36], [7.98, .5, 0, 2, 162, 10, 9, .6, -.05, 40],
     [8.16, .5, 0, 2.6, 170, 10.6, 9.6, .32, 0, 44], [8.34, .3, 0, 2.8, 174, 10, 9.4, .2, .04, 44], [8.56, .2, 0, 2.2, 178, 10, 9.4, .8, 1.5, 44], [8.76, .2, 0, 2.1, 181, 8, 8, .16, 2.85, 44], [8.93, .2, 0, 2.1, 184, 7.8, 8, .12, 2.9, 44],
     [9.14, .5, 2, 5, 200, 15, 13, .10, 1.2, 44], [9.28, .8, 1.4, 9, 201, 18, 22, .02, .5, 48], [9.46, 1, 1.2, 15.6, 201, 22, 38, -.20, .06, 52], [9.62, 1, 1.0, 15.0, 201, 21, 37, -.15, .02, 52],
-    [9.86, 1, .8, 9.6, 197, 15.5, 23, .02, .10, 46], [10.08, 1, .1, 1.5, 193.5, 6.4, 5.8, .20, .16, 38], [10.34, 1, .1, 1.5, 193.5, 6.2, 5.6, .20, .30, 38], [10.6, 1, .8, 12, 195, 16, 21, .08, .26, 40], [10.95, 1, 1.4, 25.4, 199, 17, 19.6, .02, .20, 34],
-    [11.3, 1, 1.5, 26.2, 199.5, 17, 17.8, .01, .06, 32], [11.7, 1, 1.5, 26.2, 199.5, 16.9, 17.5, .01, -.06, 32], [13, 1, 1.5, 26.2, 199.5, 16.9, 17.5, .01, -.06, 32]
+    [9.86, 1, .8, 9.6, 197, 15.5, 23, .02, .10, 46], [10.08, 1, .1, 1.5, 193.5, 6.4, 5.8, .20, .16, 38], [10.34, 1, .1, 1.5, 193.5, 6.2, 5.6, .20, .30, 38], [10.6, 1, .8, 12, 195, 16, 21, .08, .26, 40], [10.95, 1, 1.4, 23.6, 199, 17, 18.6, .02, .20, 34],
+    [11.3, 1, 1.5, 24.0, 199.5, 17, 16.4, .01, .06, 32], [11.7, 1, 1.5, 24.0, 199.5, 16.9, 16.2, .01, -.06, 32], [13, 1, 1.5, 24.0, 199.5, 16.9, 16.2, .01, -.06, 32]
   ];
   /* A smooth curve through a table of values. It never overshoots, and never jolts at a row. */
   function flow(rows) {
@@ -188,13 +188,6 @@ const story = (() => {
     const glance = bump(p, 1, 1.15, 1.6, 1.8) * -.25 + bump(p, 9.25, 9.42, 9.9, 10) * -.6;
     bug.head.rotation.set(glance + Math.sin(now * .9) * .03 * idle, Math.sin(now * .55) * .12 * still * idle, 0);
     bug.feelers.forEach((x, i) => { x.rotation.x = -fear * .75 - low * .9 + Math.sin(now * 2.6 + i * 1.7) * .09 * idle + Math.sin(stride + i * 2) * .1 * pace; x.rotation.z = (i ? -1 : 1) * fear * .25; });
-    const blink = idle * Math.max(0, 1 - Math.abs((now + 1.2) % 4.3 - .1) / .1), sleepy = seg(p, 10.1, 10.4) * .3;
-    bug.eyes.forEach((e, i) => {
-      e.scale.setScalar(1 + fear * .28); e.dot.scale.setScalar(.054 * (1 - fear * .35));
-      e.dot.position.set(Math.sin(now * .7) * .008 * idle, .004, .058);
-      e.lid.rotation.x = mix(-.75, .95, Math.max(blink, sleepy, (1 - fear) * .22));
-      e.lid.rotation.z = (i ? 1 : -1) * -.18 * (1 - fear);
-    });
 
     /* ---- its footprints ---- */
     const n = Math.max(0, Math.min(STEPS, Math.floor((d - .25) / STEP)));

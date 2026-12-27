@@ -14,7 +14,7 @@ Then open http://localhost:8000. There is no build step.
 - `index.html`: credentials and contact links
 - `style.css`: type, colour and layout
 - `js/models.js`: the bug, the road (`WAY`) and everything on it
-- `js/avatar.js`, `avatar/`: the 3D tester, with its skeleton and poses. It is an invented person, not a likeness of anyone.
+- `js/avatar.js`, `avatar/`: the 3D tester, with its skeleton and poses: shape and bones in `avatar.bin`, pictures of skin, hair and clothes in the `.webp` files. It is a stock figure put together from several library models, not a likeness of anyone on this page.
 - `js/sound.js`: footsteps, gates, alarm and the calm after it, all made in the browser. Silent until the visitor turns it on. `CUES` in `js/story.js` says when each noise plays, `alarm` how loud the alarm is.
 - `js/story.js`: what happens at each scroll position. `GO` says where the bug is, `SHOTS` where the camera is; both are tables that a smooth curve runs through.
 
@@ -22,4 +22,4 @@ Then open http://localhost:8000. There is no build step.
 
     npm i -D @playwright/test && npx playwright test
 
-Built with three.js (MIT). The figure starts from the MakeHuman base mesh (CC0). Fonts: Hanken Grotesk and JetBrains Mono (OFL).
+Built with three.js (MIT). The figure is adapted from the Microsoft Rocketbox avatars (MIT, copyright Microsoft, see `avatar/LICENSE`). Fonts: Hanken Grotesk and JetBrains Mono (OFL).
