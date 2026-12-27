@@ -68,6 +68,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** One screen: a WebView showing the bundled interface, plus photos, sharing, prayer times and relays to the content sites. */
 public class MainActivity extends Activity {
@@ -109,6 +110,7 @@ public class MainActivity extends Activity {
         setContentView(web, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         web.loadUrl("https://" + HOST + "/index.html");
         PrayerAlarm.schedule(this);
+        if (state == null) Update.tidy(this);
     }
 
     /** Tells the interface about a pull from the top of the page: it cannot feel a finger that is on YouTube's player. */
@@ -146,6 +148,15 @@ public class MainActivity extends Activity {
                 e.recycle();
             }
         }
+    }
+
+    final AtomicBoolean updating = new AtomicBoolean();
+    String updatesFrom = Update.FROM;
+
+    void updated(final String state, final int percent) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() { if (!isDestroyed()) web.evaluateJavascript("onUpdate('" + state + "'," + percent + ")", null); }
+        });
     }
 
     static String wanted(Intent i) {
@@ -680,6 +691,29 @@ public class MainActivity extends Activity {
             String s = opened;
             opened = "";
             return s;
+        }
+
+        @JavascriptInterface public int version() { return Update.self(MainActivity.this).versionCode; }
+
+        @JavascriptInterface public String versionName() { return Update.self(MainActivity.this).versionName; }
+
+        @JavascriptInterface public void update(final String file, final String sha, int code) {
+            if (!Update.named(file) || code <= version() || !updating.compareAndSet(false, true)) return;
+            new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        File f = Update.get(MainActivity.this, updatesFrom, file, sha, new Update.Progress() {
+                            @Override public void at(int percent) { updated("load", percent); }
+                        });
+                        updated(f == null ? "bad" : "ready", 100);
+                        if (f != null) startActivity(Update.install(f));
+                    } catch (IOException | RuntimeException e) {
+                        updated("fail", 0);
+                    } finally {
+                        updating.set(false);
+                    }
+                }
+            }).start();
         }
 
         @JavascriptInterface public void nudge() {

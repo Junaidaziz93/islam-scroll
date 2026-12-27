@@ -38,7 +38,7 @@ function hours(key) {
 const reFonts = () => { fonts(); redraw(); };
 const SIZES = [[.85, 'Small'], [1, 'Medium'], [1.2, 'Large'], [1.4, 'Larger'], [1.65, 'Largest']];
 const fontNames = f => Object.keys(f).map(k => [k, f[k][0]]);
-const KINDS_SET = [['quran', 'Quran'], ['hadith', 'Hadith'], ['dua', 'Duas'], ['durood', 'Durood & Salam'], ['sunnah', 'Sunnah'], ['advice', 'Advice of the Prophet ﷺ'], ['video', 'Shorts'], ['remind', 'Reminders'], ['time', 'For this time of day'], ['order', 'Quran in order'], ['seerah', 'Seerah & Companions'], ['word', 'Quranic Arabic'], ['tasbih', 'Tasbih']];
+const KINDS_SET = [['quran', 'Quran'], ['hadith', 'Hadith'], ['dua', 'Duas'], ['durood', 'Durood & Salam'], ['sunnah', 'Sunnah'], ['advice', 'Advice of the Prophet ﷺ'], ['video', 'Shorts'], ['remind', 'Reminders'], ['time', 'For this time of day'], ['order', 'Quran in order'], ['seerah', 'Seerah & Companions'], ['word', 'Quranic Arabic'], ['tasbih', 'Tasbih'], ['scene', 'Dhikr Scenes']];
 function amounts() {
   const d = el('div');
   for (const [k, t] of KINDS_SET) d.append(el('div', 'am', el('span', '', t), ...choice([[0, 'Off'], [.5, 'Less'], [1, 'Normal'], [2, 'More']], S[k] ? S.amount[k] || 1 : 0, v => { S[k] = v > 0; if (v) S.amount[k] = v; delete rest[k]; bag = []; requeue(p => S[p.g]); }).childNodes));
@@ -252,6 +252,13 @@ function sections() {
       ['Leave a sin: remind me every day', 'notification time habit check', () => el('div', '', remindAt('leaveNote', 'leaveAt'), el('p', 'note', 'The notification only says "Your daily check-in", so nobody can read from it what it is about.'))],
       ['Leave a sin: delete everything', 'remove habits days private clear', () => { const d = el('div'); row(d, 'Delete all habits and days', leaving.length ? `${leaving.length} now` : 'There are none now', () => { leaving = []; keepLeaving(); plan(); toast('Deleted'); }, 'bad'); return d; }],
     ]],
+    ['Dhikr scenes', 'drop', 'Fire, bridge, sea and more', [
+      ['Dhikr scenes in the feed', 'animation how much more less off istighfar', () => amountOf('scene')],
+      ['Scenes that show', 'fire bridge window sea garden road animation', () => several(Object.keys(SCENES).map(k => [k, SCENES[k].n]), S.sceneOff, () => requeue(p => p.kind !== 'scene'))],
+      ['Dhikr in the scenes', 'istighfar allahu akbar subhanallah', () => several([[5, 'Astaghfirullah'], [19, 'Astaghfirullah wa atubu ilaih'], [3, 'Allahu Akbar'], [1, 'SubhanAllah'], [2, 'Alhamdulillah'], [4, 'La ilaha illallah'], [6, 'La hawla'], [17, 'SubhanAllahi wa bihamdihi']], S.sceneDhikrOff, () => requeue(p => p.kind !== 'scene'))],
+      ['A scene is complete after', 'count goal 33 100', () => el('div', '', choice([[10, '10'], [33, '33'], [100, '100']], S.sceneGoal, v => { S.sceneGoal = v; requeue(p => p.kind !== 'scene'); }), el('p', 'note', 'A scene only shows your count; it does not stand for a reward.'))],
+      ['Vibration when counting a scene', 'buzz', () => onOff('vibrate', v => v && buzz(40))],
+    ]],
     ['Using the app', 'gear', 'Tasbih, breaks, sharing, reset', [
       ['Tasbih goal', 'count 33 100', () => choice([[0, 'As in the hadith'], [33, '33'], [34, '34'], [100, '100']], S.tbGoal, v => { S.tbGoal = v; requeue(p => p.kind !== 'tasbih'); })],
       ['Vibration when counting', 'tasbih buzz', () => onOff('vibrate', v => v && buzz(40))],
@@ -262,6 +269,10 @@ function sections() {
       ['The first questions', 'start setup welcome', link('Ask the 4 questions again', 'Look, text size, what you like, your city', () => welcome())],
       ['Reset', 'default settings all original', () => { const d = el('div'); row(d, 'Put all settings back', 'Your photos, saved posts, own topics, own channels, city, habits and progress stay', resetSheet, 'bad'); return d; }],
     ]],
+    ...(typeof canUpdate !== 'undefined' && canUpdate ? [['Updates', 'down', newer ? `Version ${newer.name} is here` : 'New versions of the app', [
+      ['New version', 'update check download apk', updateRow],
+      ['Tell me when there is a new version', 'update automatic notice', () => el('div', '', onOff('updates', v => v && (lookedAt = 0, autoUpdate())), el('p', 'note', 'The app looks when you open it. Nothing about you is sent.'))],
+    ]]] : []),
     ['About', 'scroll', 'Where the content comes from', [['', 'sources about', LAST_NOTE]]],
   ];
 }

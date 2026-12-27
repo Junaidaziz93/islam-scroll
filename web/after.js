@@ -45,7 +45,7 @@ postNode = function (p) {
   const meta = [p.sub && p.ref, p.more].filter(Boolean).join(' · '); if (meta) body.append(el('p', 'meta', meta));
   if (body.children.length) n.append(body);
   if (p.act && S.actions) n.append(actionRow(p));
-  if (p.kind !== 'tasbih') {
+  if (p.kind !== 'tasbih' && p.kind !== 'scene') {
     const like = btn('heart', 'Like', () => toggle('like', p, like), 'like' + (has(liked, p) ? ' on' : '')), save = btn('save', 'Save', () => toggle('save', p, save), 'save' + (has(saved, p) ? ' on' : '')), a = el('div', 'acts', like);
     like.dataset.id = save.dataset.id = p.id;
     if (!p.img) a.append(btn('share', 'Share', () => share(p)));

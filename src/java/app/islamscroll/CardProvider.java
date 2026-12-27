@@ -11,7 +11,7 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Lets the app that the user shares to read the share cards, and nothing else. */
+/** Lets the app that the user shares to read the share cards, and the installer read a new version. Nothing else. */
 public class CardProvider extends ContentProvider {
     static final String AUTHORITY = "app.islamscroll.cards";
 
@@ -23,12 +23,18 @@ public class CardProvider extends ContentProvider {
 
     private File file(Uri u) throws FileNotFoundException {
         String n = u.getLastPathSegment();
+        if (isUpdate(u)) {
+            if (!Update.named(n)) throw new FileNotFoundException();
+            return new File(Update.dir(getContext()), n);
+        }
         if (n == null || !n.matches("islam-scroll-[0-9]+-[0-9]+\\.jpg")) throw new FileNotFoundException();
         return new File(dir(getContext()), n);
     }
 
+    private static boolean isUpdate(Uri u) { return u.getPathSegments().size() == 2 && "update".equals(u.getPathSegments().get(0)); }
+
     @Override public boolean onCreate() { return true; }
-    @Override public String getType(Uri u) { return "image/jpeg"; }
+    @Override public String getType(Uri u) { return isUpdate(u) ? "application/vnd.android.package-archive" : "image/jpeg"; }
 
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
         return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY);

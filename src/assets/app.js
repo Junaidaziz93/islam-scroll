@@ -8,6 +8,8 @@ function el(tag, cls, ...kids) {
   return e;
 }
 const IC = {
+  down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11Z"/>',
   grip: '<path d="M5 8.500h14M5 12h14M5 15.500h14"/>',
   home: '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-6h-5v6H4z"/>', search: '<circle cx="11" cy="11" r="7"/><path d="m16.2 16.2 4.3 4.3"/>',
   plus: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="M12 8v8M8 12h8"/>', user: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c.8-4 3.800-5.500 7.500-5.500s6.700 1.500 7.500 5.500"/>',
@@ -33,7 +35,7 @@ const setIcon = (b, n) => b.replaceChildren(svg(n));
 /* ---------- stored state ---------- */
 const old = load('settings', {});
 /* Every setting as it is at the start; Reset puts these back. */
-const DEFAULTS = () => ({ prayBar: true, quran: true, hadith: true, dua: true, time: true, video: true, remind: true, seerah: true, word: true, order: true, tasbih: true, actions: true, daily: 10,
+const DEFAULTS = () => ({ prayBar: true, quran: true, hadith: true, dua: true, time: true, video: true, remind: true, seerah: true, word: true, order: true, tasbih: true, scene: true, sceneOff: [], sceneDhikrOff: [], sceneGoal: 33, updates: true, actions: true, daily: 10,
   photoEvery: 4, autoCrop: true, tr: 'israr', arSize: old.size || 1, urSize: old.size || 1, arFont: 'scheherazade', urFont: 'nastaliq', hijri: /Karachi|Kolkata|Calcutta|Dhaka/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? -1 : 0,
   amount: {}, hideBooks: [], offChannels: [], longHadith: true, hadithAr: true, circles: [], circlesOff: [], topics: [], channels: [], durood: true, sunnah: true, duroodGoal: 100, duroodFriday: 300, duroodNote: false, duroodAt: 600, friday: true, ramadan: true, kahfNote: false, kahfAt: 540, suhoorNote: 0, iftarNote: false,
   fasts: [], fastAt: 1200, giveNote: false, giveDays: [5], giveAt: 660, nightNote: false, nightAt: 1320, nightOff: [], occasionsOff: [], topicsOff: [], topicMix: false, storyAyahs: 3, colors: 'mixed', reciter: 'Alafasy_128kbps', tr2: '', autoplay: false, card: 'green', simple: false,
@@ -227,7 +229,7 @@ function menu(p, node) {
   }
   row('Copy text', () => { if (N) N.copy(plain(p)); toast('Copied'); });
   if (p.kind === 'video') row('Watch on YouTube', () => N && N.open('https://www.youtube.com/watch?v=' + p.v));
-  if (p.kind !== 'tasbih') row('Save to a collection', () => collectSheet(p));
+  if (p.kind !== 'tasbih' && p.kind !== 'scene') row('Save to a collection', () => collectSheet(p));
   row('Share', () => share(p));
   if (p.audio) row('Play recitation', () => auToggle(p, btn('play', '')));
   if (p.q) { row('Tafseer by Dr Israr Ahmed', () => openTafseer(p)); row('Word by word', () => openAyahWords(p)); }
@@ -274,7 +276,7 @@ function postNode(p) {
   let last = 0, tap = 0;
   media.addEventListener('click', () => {
     const t = Date.now();
-    if (p.kind === 'tasbih' || p.kind === 'video') return;
+    if (['tasbih', 'scene', 'video'].includes(p.kind)) return;
     clearTimeout(tap);
     if (t - last < 320) { toggle('like', p, like, true); const h = el('div', 'pop', svg('heart')); media.append(h); setTimeout(() => h.remove(), 800); last = 0; } else { last = t; if (p.q) tap = setTimeout(() => openAyah(p), 340); }
   });
@@ -282,7 +284,7 @@ function postNode(p) {
   if (!p.img) left.append(btn('share', 'Share', () => share(p)));
   if (p.audio) { auB = btn('play', 'Play recitation', () => auToggle(p, auB), 'play'); left.append(auB); }
   n.append(media, el('div', 'acts', left, dots, el('div', '', save)));
-  n.classList.toggle('bare', !p.img && !p.kind); if (p.kind === 'tasbih') save.hidden = like.hidden = true;
+  n.classList.toggle('bare', !p.img && !p.kind); if (p.kind === 'tasbih' || p.kind === 'scene') save.hidden = like.hidden = true;
   const cap = el('div', 'cap');
   if (p.kind === 'video') cap.append(el('p', 'vt', p.title));
   if (p.q) { const b = el('button', 'taf', 'Tafseer: Dr Israr Ahmed'); b.onclick = () => openTafseer(p); cap.append(b); }

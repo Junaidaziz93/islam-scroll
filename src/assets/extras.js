@@ -135,7 +135,7 @@ function openTafseer(p) {
 }
 
 /* ---------- always at the top: morning and evening adhkar, Surah Al-Mulk ---------- */
-const READERS = [['wbw', 'word', 'Word by Word'], ['prayer', 'salah', 'Prayer Words'], ['life', 'seerah', 'Seerah in Order'], ['morning', 'morning', 'Morning Adhkar'], ['evening', 'evening', 'Evening Adhkar'], ['durood', 'durood', 'Durood & Salam'], ['days', 'days', 'Special Days'], ['night', 'night', 'Night Routine'], ['leave', 'leave', 'Leave a Sin'], ['occasions', 'daily', 'Duas for Occasions'], ['topics', 'quran', 'Quran Topics'], ['prophets', 'seerah', 'Prophets'], ['counsel', 'advice', 'His ﷺ Advice'], ['mulk', 'mulk', 'Surah Al-Mulk'], ['words', 'word', 'Quranic Arabic']];
+const READERS = [['wbw', 'word', 'Word by Word'], ['prayer', 'salah', 'Prayer Words'], ['life', 'seerah', 'Seerah in Order'], ['morning', 'morning', 'Morning Adhkar'], ['evening', 'evening', 'Evening Adhkar'], ['durood', 'durood', 'Durood & Salam'], ['days', 'days', 'Special Days'], ['night', 'night', 'Night Routine'], ['leave', 'leave', 'Leave a Sin'], ['occasions', 'daily', 'Duas for Occasions'], ['topics', 'quran', 'Quran Topics'], ['prophets', 'seerah', 'Prophets'], ['counsel', 'advice', 'His ﷺ Advice'], ['scenes', 'scene', 'Dhikr Scenes'], ['mulk', 'mulk', 'Surah Al-Mulk'], ['words', 'word', 'Quranic Arabic']];
 async function readerData(k) {
   const s = SURAH_READERS[k];
   if (s) {
@@ -148,7 +148,7 @@ async function readerData(k) {
   return { items: l.map((x, i) => ({ ar: clean(x.arabic), ur: clean(x.translation_urdu), n: i + 1, t: x.dhikr, note: x.recommended_count_ur, ref: DUA_REF['a' + x.id], goal: +(/^(\d+)x/.exec(x.recommended_count) || [0, 1])[1] })) };
 }
 function openReader(k) {
-  const own = { words: openLessons, wbw: openSurahs, prayer: openPrayerWords, life: openLife, durood: openDurood, days: openDays, night: openNight, occasions: openOccasions, topics: openTopics, prophets: openProphets, counsel: openAdvice, leave: openLeave }[k]; if (own) return own();
+  const own = { words: openLessons, wbw: openSurahs, prayer: openPrayerWords, life: openLife, durood: openDurood, days: openDays, night: openNight, occasions: openOccasions, topics: openTopics, prophets: openProphets, counsel: openAdvice, leave: openLeave, scenes: openScenes }[k]; if (own) return own();
   const surah = SURAH_READERS[k], title = k === 'kahf' ? 'Surah Al-Kahf' : READERS.find(x => x[0] === k)[2], key = 'rd3' + k, F = fullPage(title);
   const draw = d => {
     F.replaceChildren();

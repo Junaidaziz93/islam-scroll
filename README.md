@@ -40,8 +40,12 @@ Raise `versionCode` in `src/AndroidManifest.xml` for each release. The signing k
 Videos are YouTube Shorts only, read from the Shorts page of each channel in `topics.js` and of the channels the user adds.
 
 ## Tests
-`node test/srv.js` serves the app on port 8123 with sample answers (`LIVE=1` uses the real services, `NOYT=1` and `NOQC=1` switch YouTube and Quran.com off); then run `test/t10.js` to `test/t26.js` (t11, t17, t20 and t26 need `LIVE=1`). `test/shell/` holds the Android tests; `R` and the Android 12+ calls need stubs there, because Robolectric 3.8 has an older Android.
+`node test/srv.js` serves the app on port 8123 with sample answers (`LIVE=1` uses the real services, `NOYT=1` and `NOQC=1` switch YouTube and Quran.com off); then run `test/t10.js` to `test/t27.js` (t11, t17, t20, t26 and t27 need `LIVE=1`). `test/shell/` holds the Android tests; `R` and the Android 12+ calls need stubs there, because Robolectric 3.8 has an older Android.
 
 ## Credits
 Content, downloaded while the app runs: fawazahmed0/quran-api, fawazahmed0/hadith-api, Quran.com API, spa5k/tafsir_api (Dr Israr Ahmed, Bayan-ul-Quran), HadeethEnc.com, anno143/Daily-Dhikr-Adhkar-JSON-Dataset, QuranicWords, EveryAyah.com (reciters, and the Urdu voice of Shamshad Ali Khan), YouTube's own player.
 In the app: Tesseract.js with the Arabic model (Apache 2.0), city list from GeoNames (CC BY 4.0). Fonts: Noto Nastaliq Urdu, Gulzar, Scheherazade New, Amiri, Lateef, Noto Naskh Arabic, Grand Hotel (SIL Open Font License); Reem Kufi and Figtree on the website (same licence).
+
+## New versions
+
+The app looks at `latest.json` in the branch `apk` and offers a newer APK. After raising the version in the manifest and building, `./release.sh "note" "note"` puts the APK there. It must be signed with the same key, or phones refuse it.
