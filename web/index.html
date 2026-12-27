@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Islam Scroll</title>
+<meta name="description" content="Quran with Urdu translation, hadith and duas in one feed. Free, no account.">
+<meta name="theme-color" content="#0b3b38">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="web.css">
+</head>
+<body>
+<!-- The page of the web version. The ids are those of src/assets/index.html, because the scripts are shared. -->
+<header id="top">
+  <h1><button id="brand"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 12h24v24H12zM24 7l17 17-17 17L7 24z"/><path class="b" d="M24 20c-2.500-1.800-5.500-2-8-1.600v11c2.500-.400 5.500-.200 8 1.600 2.500-1.800 5.500-2 8-1.600v-11c-2.500-.400-5.500-.200-8 1.600z"/></svg><span>Islam Scroll</span></button></h1>
+  <nav id="nav" aria-label="Pages"></nav>
+  <form id="search" role="search"><input id="q" type="search" placeholder="Search: sabr, صبر, parents" aria-label="Search ayahs, hadith and duas" maxlength="40" autocomplete="off"></form>
+  <div class="topbtns">
+    <button id="mood" aria-label="Mood" title="How do you feel?"></button>
+    <button id="dark" aria-label="Light or dark" title="Light or dark"></button>
+    <button id="gear" aria-label="Settings" title="Settings"></button>
+  </div>
+</header>
+<main>
+  <section id="home" class="page">
+    <div id="ptr"><i class="spin"></i></div>
+    <button id="pray" hidden></button>
+    <div id="hero">
+      <svg id="sky" viewBox="0 0 1600 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <path id="dome" d="M-50 0C-56-40-20-58 0-86 20-58 56-40 50 0z"/>
+          <g id="tower"><path d="M-7 0V-150H7V0zM-11-150h22v-7h-22zM-5-157v-34H5v34zM-8-191h16L0-222z"/><circle cy="-226" r="2.500"/></g>
+        </defs>
+        <circle id="orb" r="30"/>
+        <g class="far"><path d="M0 420V352h90v-18h70v18h110v-26h60v26h150v-14h90v14h460v-22h80v22h120v-16h70v16h300v68z"/><use href="#dome" transform="translate(300 330) scale(.6)"/><use href="#dome" transform="translate(1070 334) scale(.8)"/><use href="#dome" transform="translate(1420 340) scale(.55)"/><use href="#tower" transform="translate(236 352) scale(.62)"/><use href="#tower" transform="translate(1150 352) scale(.7)"/><use href="#tower" transform="translate(1490 352) scale(.55)"/></g>
+        <g class="near"><path d="M0 420v-22h470v-46h60v-18h340v18h60v46h670v22z"/><use href="#dome" transform="translate(700 336) scale(1.5)"/><use href="#dome" transform="translate(580 338) scale(.62)"/><use href="#dome" transform="translate(820 338) scale(.62)"/><use href="#tower" transform="translate(484 398) scale(1.15)"/><use href="#tower" transform="translate(916 398) scale(1.15)"/><use href="#tower" transform="translate(540 380)"/><use href="#tower" transform="translate(860 380)"/></g>
+      </svg>
+      <div id="verse" aria-live="polite"><i class="spin"></i></div>
+      <aside id="times"></aside>
+    </div>
+    <div id="moodbar" hidden></div>
+    <div class="wrap" id="learn">
+      <div class="hd"><h2>Read and learn</h2><button id="allshort" class="lnk">Show all</button></div>
+      <div id="stories"></div>
+    </div>
+    <div class="wrap">
+      <div class="hd"><h2>Your feed</h2><button id="fresh" class="lnk">New posts</button></div>
+      <div id="status" hidden></div>
+      <div id="feed" class="wall"></div>
+      <div id="more"><i class="spin"></i></div>
+    </div>
+  </section>
+  <section id="explore" class="page" hidden>
+    <aside id="chips"></aside>
+    <div class="res"><h2 id="exname"></h2><div id="grid" class="wall"></div><div id="gmore"><i class="spin"></i></div></div>
+  </section>
+  <section id="shorts" class="page" hidden></section>
+  <section id="profile" class="page" hidden></section>
+</main>
+<div id="layer"></div>
+<div id="measure" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<script src="web.js"></script>
+<!-- the scripts of src/assets/index.html -->
+<script src="after.js"></script>
+</body>
+</html>

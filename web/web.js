@@ -7,14 +7,8 @@
   const later = f => setTimeout(f, 0), BASE = new URL('./', document.baseURI).href;
   if (localStorage.getItem('asked') == null) write('asked', 1);            // a visitor sees the feed at once; the four questions are in Settings
 
-  /* ---------- a phone-wide column on large screens ---------- */
-  const COLUMN = 480, realWidth = () => document.documentElement.clientWidth;
-  Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => Math.min(COLUMN, realWidth()) });
-  addEventListener('pointerup', e => {                                     // stories: the left part of the column goes back
-    if (realWidth() <= COLUMN || e.shifted || !e.target.closest || !e.target.closest('.sv') || e.target.closest('.sh')) return;
-    e.stopImmediatePropagation();
-    const n = new PointerEvent('pointerup', { bubbles: true, clientX: e.clientX - (realWidth() - COLUMN) / 2, clientY: e.clientY }); n.shifted = true; e.target.dispatchEvent(n);
-  }, true);
+  /* The app draws its feed again when the width changes, because it fits text onto slides. The cards of the website bend by themselves. */
+  Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => 480 });
 
   /* ---------- where the content comes from ---------- */
   /* HadeethEnc and Quran.com answer a website directly. YouTube does not, so the lists of Shorts are files of this
@@ -196,6 +190,6 @@
     leave() { window.close(); later(() => toast('You can close this page now')); },
     locate() { if (!navigator.geolocation) return later(() => onPlace(null)); navigator.geolocation.getCurrentPosition(p => onPlace([p.coords.latitude, p.coords.longitude]), () => onPlace(null), { timeout: 15000, maximumAge: 6 * 36e5 }); },
     systemDark: () => matchMedia('(prefers-color-scheme:dark)').matches,
-    bars(dark) { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#000000' : '#ffffff'; },
+    bars() {},
   };
 })();

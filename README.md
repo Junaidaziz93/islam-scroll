@@ -11,7 +11,7 @@ The same app as a website, free on GitHub Pages: no account, no server, nothing 
 
     node web/build.mjs site && node web/videos.mjs site/videos
 
-`web/web.js` does in a browser what the Android shell does on a phone, `web/after.js` changes the few pages that speak of a phone, and `web/sw.js` keeps the user's pictures and the interface in the browser. `src/assets` is shared and has nothing of the web in it. YouTube does not answer other websites, so `web/videos.mjs` makes the lists of Shorts; `.github/workflows/web.yml` runs it every six hours and publishes the site.
+`web/web.js` does in a browser what the Android shell does on a phone, `web/index.html`, `web/after.js` and `web/web.css` give the shared interface the pages of a website (menu at the top, cards in columns, search), and `web/sw.js` keeps the user's pictures and the interface in the browser. `src/assets` is shared and has nothing of the web in it. YouTube does not answer other websites, so `web/videos.mjs` makes the lists of Shorts; `.github/workflows/web.yml` runs it every six hours and publishes the site.
 
 To publish your own copy: make the repository public, then Settings > Pages > Source: GitHub Actions, and run the workflow "Web version" once.
 
@@ -44,4 +44,4 @@ Videos are YouTube Shorts only, read from the Shorts page of each channel in `to
 
 ## Credits
 Content, downloaded while the app runs: fawazahmed0/quran-api, fawazahmed0/hadith-api, Quran.com API, spa5k/tafsir_api (Dr Israr Ahmed, Bayan-ul-Quran), HadeethEnc.com, anno143/Daily-Dhikr-Adhkar-JSON-Dataset, QuranicWords, EveryAyah.com (reciters, and the Urdu voice of Shamshad Ali Khan), YouTube's own player.
-In the app: Tesseract.js with the Arabic model (Apache 2.0), city list from GeoNames (CC BY 4.0). Fonts: Noto Nastaliq Urdu, Gulzar, Scheherazade New, Amiri, Lateef, Noto Naskh Arabic, Grand Hotel (SIL Open Font License).
+In the app: Tesseract.js with the Arabic model (Apache 2.0), city list from GeoNames (CC BY 4.0). Fonts: Noto Nastaliq Urdu, Gulzar, Scheherazade New, Amiri, Lateef, Noto Naskh Arabic, Grand Hotel (SIL Open Font License); Reem Kufi and Figtree on the website (same licence).
