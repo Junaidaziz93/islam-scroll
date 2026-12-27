@@ -1,0 +1,23 @@
+# Junaid Aziz, portfolio
+
+A career in testing, told by a bug. It is born from a wrong plus sign and runs for the production door. At each stop a kind of testing closes its way: requirements, a searchlight, a lens on its footprints, DEV, QA and UAT gates, regression stamps, five browser doors and a hundred testers. Junaid is standing in the last door. The bug is invented; the jobs and numbers come from the CV.
+
+## Run it
+
+    python3 -m http.server 8000
+
+Then open http://localhost:8000. There is no build step.
+
+## Edit it
+
+- `js/content.js`: story chapters, jobs and skills
+- `index.html`: credentials and contact links
+- `style.css`: type, colour and layout
+- `js/models.js`: the bug, the road (`WAY`) and everything on it
+- `js/story.js`: what happens at each scroll position. `GO` says where the bug is, `SHOTS` where the camera is; both are tables that a smooth curve runs through.
+
+## Test it
+
+    npm i -D @playwright/test && npx playwright test
+
+Built with three.js (MIT). Fonts: Hanken Grotesk and JetBrains Mono (OFL).
