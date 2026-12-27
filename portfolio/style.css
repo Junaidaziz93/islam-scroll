@@ -47,18 +47,18 @@ h1{font-size:clamp(52px,8.4vw,120px);letter-spacing:-.04em}
 .btn:hover,.hire:hover{background:#c7331f}
 .plain{font-weight:700;min-height:44px;display:inline-flex;align-items:center}
 
-.ticket{position:sticky;top:calc(var(--h)*.5);transform:translateY(-50%);width:min(430px,100%);padding:26px 28px 0;background:#fff;border-radius:10px;
-  -webkit-mask:radial-gradient(circle 11px at 0 calc(100% - 58px),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% calc(100% - 58px),#0000 98%,#000) right/51% 100% no-repeat;
-  mask:radial-gradient(circle 11px at 0 calc(100% - 58px),#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 11px at 100% calc(100% - 58px),#0000 98%,#000) right/51% 100% no-repeat}
-.stop:nth-child(odd) .ticket{margin-left:0}
-.from{color:#b52c18;font-weight:700;margin-bottom:8px}
-.ticket h2{font-size:clamp(25px,2.5vw,33px);margin-bottom:12px}
-.ticket ul{margin:12px 0 18px}
-.ticket li{padding:7px 0 5px;border-top:1px solid #d9dde2}
-.ticket li b{font-size:1.25em;font-weight:900}
-.load{margin:0 -28px;padding:18px 28px 0;height:58px;border-top:2px dashed #aeb6bf}
-.ticket .go{margin:18px 0 0;padding-bottom:78px}
-#delivered .ticket{-webkit-mask:none;mask:none}#delivered .go{padding-bottom:28px}
+/* Story captions: small tickets that stay low, so the scene is never covered. world.js fades them. */
+.ticket{--stub:74px;max-width:430px;padding:18px 24px 0;background:#fff;border-radius:10px;
+  -webkit-mask:radial-gradient(circle 9px at 0 calc(100% - var(--stub)),#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% calc(100% - var(--stub)),#0000 97%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 9px at 0 calc(100% - var(--stub)),#0000 97%,#000) left/51% 100% no-repeat,radial-gradient(circle 9px at 100% calc(100% - var(--stub)),#0000 97%,#000) right/51% 100% no-repeat}
+.live .ticket{position:fixed;left:max(4vw,16px);bottom:max(4vh,16px);width:430px;opacity:0;will-change:opacity,transform}
+.from{color:#b52c18;font-weight:700;font-size:15px;margin-bottom:4px}
+.ticket h2{font-size:24px;line-height:1.1;margin-bottom:14px}
+.ticket ul{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:16px;height:var(--stub);margin:0 -24px;padding:0 24px;border-top:2px dashed #aeb6bf}
+.ticket li{font-size:14px;line-height:1.2}
+.ticket li b{display:block;font-size:20px;font-weight:900;line-height:1.15}
+#delivered .ticket{-webkit-mask:none;mask:none}
+#delivered .go{margin:0;padding-bottom:20px}
 
 #rest{position:relative;z-index:6}
 .wrap{max-width:1240px;margin:auto;padding:clamp(56px,8vw,112px) max(5vw,16px)}
@@ -117,14 +117,13 @@ footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px;ma
   #line::before{left:10px;right:10px;top:20px;bottom:auto;width:auto;height:4px}
   #line::after{left:10px;right:auto;top:20px;height:4px;width:calc((100% - 20px)*var(--p,0))}
   #line a{padding:0;width:20px;justify-content:center}#line a span{display:none}
-  .ticket{top:calc(var(--h) - 14px);transform:translateY(-100%);padding:18px 20px 0}
-  .ticket h2{font-size:23px;margin-bottom:8px}
-  .ticket ul{margin:8px 0 12px}
-  .ticket li{padding:5px 0 3px}
-  .ticket li b{font-size:1.1em}
-  .load{margin:0 -20px;padding:17px 20px 0}
+  .live .ticket{left:12px;right:12px;bottom:12px;width:auto;max-width:none}
+  .ticket{--stub:66px;padding:14px 18px 0}
+  .ticket h2{font-size:20px;margin-bottom:11px}
+  .ticket ul{margin:0 -18px;padding:0 18px}
+  .ticket li{font-size:13px}
+  .ticket li b{font-size:18px}
 }
 @media(max-width:560px){#wagons{grid-template-columns:minmax(0,1fr)}}
-@media(max-height:620px) and (min-width:701px){.ticket{padding-top:18px}.ticket h2{font-size:23px}.ticket ul{margin:6px 0 10px}body{font-size:15px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 .nogl #count,.nogl #line{display:none}

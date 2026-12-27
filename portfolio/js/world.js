@@ -7,8 +7,10 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
 catch { root.classList.add('nogl', 'on'); return; }
+root.classList.add('live');
+const small = innerWidth <= 700;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = small ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(36, 1, 1, 700);
 scene.fog = new THREE.Fog('#ffb27a', 60, 330);
@@ -51,7 +53,8 @@ function height(x, z) {
   const xs = [], zs = [];
   for (let x = -90; x <= 790; x += 3.4) xs.push(x);
   for (let z = -185; z <= 74; z += z > -40 && z < 30 ? 2.8 : 5) zs.push(z);
-  const pos = [], col = [], c = new THREE.Color(), jit = (i, j) => [(hash(i, j) - .5) * 1.4, (hash(j, i) - .5) * 1.4];
+  let pos = [], col = [];
+  const c = new THREE.Color(), jit = (i, j) => [(hash(i, j) - .5) * 1.4, (hash(j, i) - .5) * 1.4];
   const P = (i, j) => { const [a, b] = jit(i, j), x = xs[i] + a, z = zs[j] + b; return [x, height(x, z), z]; };
   const grass = new THREE.Color('#5f9a72'), dry = new THREE.Color('#9fb06a'), rock = new THREE.Color('#77698f'), snow = new THREE.Color('#fff4ec'), bank = new THREE.Color('#a5745f');
   const tri = (p, q, r) => {
@@ -64,15 +67,22 @@ function height(x, z) {
     c.offsetHSL(0, 0, (hash(x, y) - .5) * .035);
     for (const v of [p, q, r]) { pos.push(...v); col.push(c.r, c.g, c.b); }
   };
-  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
-    const a = P(i, j), b = P(i + 1, j), d = P(i, j + 1), e = P(i + 1, j + 1);
-    tri(a, d, b); tri(b, d, e);
+  /* built in slices, so only the slices in view are drawn */
+  const slice = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    const land = new THREE.Mesh(g, paint); land.receiveShadow = true; scene.add(land); pos = []; col = [];
+  };
+  for (let i = 0; i < xs.length - 1; i++) {
+    for (let j = 0; j < zs.length - 1; j++) {
+      const a = P(i, j), b = P(i + 1, j), d = P(i, j + 1), e = P(i + 1, j + 1);
+      tri(a, d, b); tri(b, d, e);
+    }
+    if (i % 24 === 23) slice();
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.computeVertexNormals();
-  const land = new THREE.Mesh(g, paint); land.receiveShadow = true; scene.add(land);
+  if (pos.length) slice();
 }
 const water = new THREE.Mesh(new THREE.PlaneGeometry(110, 300), new THREE.MeshLambertMaterial({ color: '#3f8fa6' }));
 water.rotation.x = -Math.PI / 2; water.position.set(RIVER, -10, -60); scene.add(water);
@@ -84,15 +94,20 @@ water.rotation.x = -Math.PI / 2; water.position.set(RIVER, -10, -60); scene.add(
   const round = new Kit().cyl(.2, .3, 2, '#6b4a3f', 0, .8, 0, 0, 0, 0, 6).ball(1.6, '#ffffff', 0, 3, 0).ball(1.1, '#ffffff', .9, 2.4, .5).geo();
   const greens = ['#2f7d68', '#3c8f6b', '#256a63', '#58a06a'], warm = ['#f08a5d', '#f6b352', '#d95d4e', '#7fae62'];
   for (const [geo, n, set] of [[pine, 850, greens], [round, 260, warm]]) {
-    const m = many(geo, paint, n); let i = 0, guard = 0;
+    const plots = Array.from({ length: 12 }, () => []); let i = 0, guard = 0;
     while (i < n && guard++ < 40000) {
       const x = rnd(-60, 760), front = rnd() < .16, z = railZ(x) + (front ? rnd(24, 46) : -rnd(13, 20 + 75 * rnd()));
       const y = height(x, z);
       if (y < -7 || y > 26 || (Math.abs(x - 13) < 24 && z > -28) || (x > 596 && !front) || [124, 206, 392, 556].some(k => Math.abs(x - k) < 15 && z > railZ(x) - 24 && z < railZ(x) + 40)) continue;
       if (noise(x * .06, z * .06) < .36) continue;
-      put(m, i, x, y - .2, z, rnd(0, 6), rnd(.75, 1.55)); m.setColorAt(i++, new THREE.Color(set[Math.floor(rnd(0, 4))]));
+      const tree = [x, y - .2, z, rnd(0, 6), rnd(.75, 1.55), set[Math.floor(rnd(0, 4))]]; i++;
+      if (!small || z > railZ(x) - 38 || i % 2) plots[clamp(Math.floor((x + 60) / 69), 0, 11)].push(tree);
     }
-    m.count = i;
+    for (const plot of plots) if (plot.length) {
+      const m = many(geo, paint, plot.length); m.frustumCulled = true;
+      plot.forEach(([x, y, z, ry, k, color], j) => { put(m, j, x, y, z, ry, k); m.setColorAt(j, new THREE.Color(color)); });
+      m.computeBoundingSphere();
+    }
   }
   const rocks = many(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshLambertMaterial({ color: '#8d839c', flatShading: true }), 130);
   for (let i = 0; i < 130; i++) { const x = i < 60 ? RIVER + rnd(-20, 20) : rnd(-40, 700), z = railZ(x) + (rnd() < .5 ? -rnd(10, 50) : rnd(8, 26)); put(rocks, i, x, height(x, z), z, rnd(0, 6), [rnd(.4, 1.7), rnd(.4, 1.3), rnd(.4, 1.5)]); }
@@ -372,22 +387,22 @@ function light(t) {
 }
 
 /* ---------- Choreography ---------- */
-const trainAt = track([[0, 30], [1.12, 30], [1.6, 92], [2, 130], [2.5, 136], [3, 212], [3.45, 218], [3.75, 284], [4.36, 290], [4.8, 384], [5, 402], [5.65, 506], [6, 566], [6.45, 574], [7, 676], [8, 676]]);
-const cam = [ /* t, look ahead, look height, then camera offset x, y, z */
-  [0, -12, 8, 15, 3.4, 40], [.9, -14, 6.5, -7, 3.5, 30], [1.35, -8, 4.5, 17, 5, 28], [2.05, -13, 4.6, 7, 6, 24], [2.5, -18, 4, -9, 6, 28],
-  [3.05, -14, 4.6, 10, 5.5, 25], [3.45, -19, 4, -8, 7, 29], [3.8, 17, 1.5, -9, 9, 40], [4.3, 16, 1.5, 12, 11, 38], [4.75, -14, 3, 14, 7, 34],
-  [5, -13, 5, 20, 7, 33], [5.35, -20, 5, 21, 9, 40], [5.7, -26, 4, -8, 8, 40], [6.05, -13, 4.5, 15, 7, 29], [6.45, -24, 4, -10, 7, 34],
-  [7, -14, 5.6, 14, 5, 31], [7.4, -17, 7, 0, 6, 34], [8, -26, 9, -12, 14, 54]
+const trainAt = track([[0, 30], [.95, 30], [1.5, 78], [2, 122], [2.45, 144], [3, 203], [3.45, 230], [4, 283], [4.36, 292], [4.75, 352], [5.05, 400], [5.4, 446], [5.8, 512], [6.1, 557], [6.45, 580], [7, 664], [7.4, 675], [8, 684]]);
+const cam = [ /* t, look ahead, look height, then camera offset x, y, z. Slow drifts only: no swinging about. */
+  [0, -12, 8, 15, 3.4, 40], [1, -12, 5.8, 9, 4.2, 32], [2, -14, 4.8, 8, 5.4, 29], [3, -15, 4.8, 5, 6, 30],
+  [3.75, 6, 2.6, 3, 9, 39], [4.25, 13, 2, 6, 10.5, 42], [4.85, -11, 4.4, 14, 7.5, 36], [5.3, -19, 5, 17, 8.5, 41],
+  [5.75, -22, 5, 10, 8, 40], [6.25, -18, 5.4, 8, 7, 35], [7, -14, 6, 9, 5.4, 34], [7.4, -16, 7, 4, 6, 37], [8, -26, 9, -6, 12, 54]
 ];
 const [look, lookY, cx, cy, cz] = [1, 2, 3, 4, 5].map(i => track(cam.map(k => [k[0], k[i]])));
 
-let dirty = true, quality = 1, slow = 0, W = 1, H = 1, phone = false, tops = [];
+let dirty = true, quality = 1, slow = 0, density = 0, W = 1, H = 1, phone = false, tops = [];
 const stops = [...document.querySelectorAll('.stop')], rest = document.getElementById('rest');
 const links = [...document.querySelectorAll('#line a')], line = document.getElementById('line'), count = document.querySelector('#count b');
 function size() {
-  dirty = true;
-  W = canvas.clientWidth; H = canvas.clientHeight; phone = innerWidth <= 700;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.6 : 1.75) * quality); renderer.setSize(W, H, false);
+  dirty = true; phone = innerWidth <= 700;
+  const w = canvas.clientWidth, h = canvas.clientHeight, ratio = Math.min(devicePixelRatio, phone ? 1.5 : 1.75) * quality;
+  /* phones fire resize whenever the address bar moves: only rebuild the picture when its size really changed */
+  if (w !== W || h !== H || ratio !== density) { W = w; H = h; density = ratio; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); }
   camera.aspect = W / H; camera.fov = phone ? 46 : 36;
   tops = [...stops, rest].map(e => e.getBoundingClientRect().top + scrollY);
 }
@@ -401,8 +416,8 @@ function draw(t, time) {
   for (const c of cars) {
     let x = s - c.off;
     if (c.at) { const k = ramp(t, c.at - .42, c.at); x -= 46 * (1 - k); c.g.visible = t > c.at - .42; }
-    const bump = c.at ? Math.sin(clamp((t - c.at) / .1) * Math.PI) * .25 : 0;
-    const jig = Math.sin(x * 1.7) * .035;
+    const bump = c.at ? Math.sin(clamp((t - c.at) / .1) * Math.PI) * .12 : 0;
+    const jig = Math.sin(x * .8) * .02;
     c.x = x + bump; c.g.position.set(c.x, jig, railZ(x)); c.g.rotation.set(0, railYaw(x), Math.sin(x * .9) * .004);
     for (const [wx, r] of c.wheels) for (const z of [1.2, -1.2]) put(wheel, w++, c.x + wx, c.g.visible ? .36 + r : -50, railZ(c.x + wx) + z, railYaw(x), r, 0, -(c.x / r) % 6.283);
   }
@@ -428,7 +443,7 @@ function draw(t, time) {
   });
 
   /* bugs */
-  let caught = 0, target = null, near = 9;
+  let caught = 0, burst = false, target = null, near = 9;
   bugs.forEach((b, i) => {
     let x = b.x ?? s - b.off, y = b.y, z = railZ(x) + b.z;
     const f = b.gate ? (x - b.gate) / 7 : (t - b.at) / .17, land = clamp((t - b.from) / .3);
@@ -448,12 +463,15 @@ function draw(t, time) {
       if (b.label) { b.label.visible = lock > .02 && f < .25; b.label.position.set(x, y + 3.2, z); b.label.scale.set(5.6 * lock, 1.17 * lock, 1); }
       if (f < .05 && f > -2.2 && Math.abs(f) < near && (b.off === undefined || Math.abs(b.off - 13) < 13)) { near = Math.abs(f); target = b; aim.set(x, y + .6, z); }
     }
-    b.sh.forEach((v, j) => {
-      const live = on && f > 0 && f < 1.2, q = clamp(f / 1.2);
+    const live = on && f > 0 && f < 1.2;
+    if (live || b.burst !== false) b.sh.forEach((v, j) => {
+      const q = clamp(f / 1.2);
       put(shards, i * SH + j, live ? x + v.x * q * 1.6 : 0, live ? y + .7 + v.y * q * 1.5 - q * q * 3 : -60, live ? z + v.z * q * 1.6 : 0, q * 7 + j, live ? 1.3 * (1 - q) + .01 : .001, q * 5);
     });
+    if (live || b.burst !== false) burst = true;
+    b.burst = live;
   });
-  shards.instanceMatrix.needsUpdate = true;
+  if (burst) shards.instanceMatrix.needsUpdate = true;
   if (count.textContent !== String(caught)) count.textContent = caught;
 
   /* inspector and lamps */
@@ -474,21 +492,21 @@ function draw(t, time) {
   puffs.instanceMatrix.needsUpdate = true;
 
   /* crowd */
-  crowd.forEach((p, i) => {
+  if (t > 5.6 || !crowd.set) { crowd.set = t <= 5.6; crowd.forEach((p, i) => {
     const on = p.cheer ? ramp(t, p.cheer === 7 ? 7.05 : 5.7, p.cheer === 7 ? 7.3 : 5.95) : 0, hop = on * Math.abs(Math.sin(time * 4.2 + p.ph + t * 9)) * .55;
     for (const m of [bodies, legs, heads, hair]) put(m, i, p.x, p.y + hop, p.z, p.ry, p.s);
     put(arms, i, p.x, p.y + hop - (1 - on) * .55, p.z, p.ry, [1, lerp(.7, 1, on), 1]);
-  });
-  for (const m of [bodies, legs, heads, hair, arms]) m.instanceMatrix.needsUpdate = true;
+  }); }
+  if (t > 5.6 || dirty) for (const m of [bodies, legs, heads, hair, arms]) m.instanceMatrix.needsUpdate = true;
   const party = ramp(t, 7.15, 7.35); conf.visible = party > 0;
   if (party) cf.forEach(([x, y, z, r], i) => { const a = (y + time * .07 + t * .9) % 1; put(conf, i, build.x + x + Math.sin(a * 9 + r) * 1.4, 24 * (1 - a), build.g.position.z + z, r + a * 8, party, a * 14 + r); });
   if (party) conf.instanceMatrix.needsUpdate = true;
 
   /* camera */
-  const far = phone ? lerp(1.5, 1.22, 1 - ramp(t, .3, 1)) : 1.2 + .4 * clamp((1.25 - W / H) / .5), lx = s + look(t) + (phone ? 0 : 1.5 * ramp(t, .3, 1));
+  const far = phone ? lerp(1.22, 1.62, ramp(t, .3, 1)) : 1.2 + .4 * clamp((1.25 - W / H) / .5), lx = s + look(t) + (phone ? 0 : 1.5 * ramp(t, .3, 1));
   tmp.set(lx, lookY(t), railZ(lx)); eye.set(cx(t), cy(t), cz(t)).multiplyScalar(far).add(tmp);
   camera.position.copy(eye); camera.position.y = Math.max(1.6, eye.y); camera.lookAt(tmp);
-  const hero = 1 - ramp(t, .3, .75), sx = phone ? 0 : -W * lerp(.16, .19, hero), sy = H * (phone ? lerp(.215, -.25, hero) : lerp(-.07, -.17, hero));
+  const hero = 1 - ramp(t, .3, .75), sx = phone ? 0 : -W * lerp(.09, .19, hero), sy = H * (phone ? lerp(.015, -.25, hero) : lerp(.01, -.17, hero));
   camera.setViewOffset(W, H, sx, sy, W, H);
   sky.position.copy(camera.position);
   sun.target.position.set(s + look(t), 0, 0); sun.position.set(s + look(t) - 34, 52, 46);
@@ -496,7 +514,18 @@ function draw(t, time) {
 }
 
 const intro = document.querySelector('.intro');
-let t = -1, last = 0, clock = 0;
+let t = -1, speed = 0, last = 0, clock = 0;
+/* Each caption fades in as its scene begins and is gone before the next one. */
+const tickets = stops.map(e => e.querySelector('.ticket'));
+function captions(t) {
+  tickets.forEach((e, i) => {
+    if (!e) return;
+    const o = i === 7 ? ramp(t, 6.8, 6.95) : ramp(t, i - .22, i - .08) * (1 - ramp(t, i + .56, i + .7));
+    if (e.o === o) return; e.o = o;
+    e.style.opacity = o; e.style.transform = `translateY(${(1 - o) * 18}px)`;
+    const a = e.querySelector('a'); if (a) a.style.visibility = o > .5 ? '' : 'hidden';
+  });
+}
 function mood(t) {
   const past = scrollY >= tops[8] - innerHeight * .6;
   root.classList.toggle('on', t > .3 && !past); root.classList.toggle('done', past);
@@ -509,8 +538,12 @@ function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000 || 0); last = now;
   const goal = scrollT(); if (t < 0) t = goal;
   const before = t;
-  t = still.matches || Math.abs(goal - t) > 2.5 ? goal : lerp(t, goal, 1 - Math.exp(-dt * 7)); if (Math.abs(goal - t) < .0004) t = goal;
-  mood(goal);
+  if (still.matches || Math.abs(goal - t) > 2.5) { t = goal; speed = 0; }
+  else { /* a damped spring: the train gathers and loses speed, and never jerks with the finger */
+    for (let i = 0; i < 4; i++) { const h = dt / 4; speed += ((goal - t) * 30 - speed * 11) * h; t += speed * h; }
+    if (Math.abs(goal - t) < .0003 && Math.abs(speed) < .002) { t = goal; speed = 0; }
+  }
+  mood(goal); captions(t);
   if (scrollY > tops[8] + 40) return;
   if (still.matches && before === t && !dirty) return;
   dirty = false;
@@ -522,5 +555,7 @@ function frame(now) {
 window.journey = { draw: (at, time = 3) => draw(at, time) };
 size(); addEventListener('resize', size); new ResizeObserver(size).observe(document.querySelector('main'));
 document.fonts?.load('900 40px Overpass').then(() => { signs.forEach(f => f()); dirty = true; }).catch(() => 0);
+/* Draw one frame of every scene up front, so nothing has to load in the middle of the ride. */
+for (const at of [1, 2.2, 3, 4, 5.2, 6, 7.4, 0]) draw(at, 0);
 requestAnimationFrame(frame);
 })();
