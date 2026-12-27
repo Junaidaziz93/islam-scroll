@@ -2,8 +2,8 @@
    from the scroll alone, so the story plays the same forwards and backwards. */
 const story = (() => {
   const $ = id => document.getElementById(id);
-  const main = $('story'), stage = $('stage'), canvas = $('world'), bar = document.querySelector('#line i'), says = [...document.querySelectorAll('.say')];
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, LAST = CHAPTERS.length - 1;
+  const main = $('story'), canvas = $('world'), bar = document.querySelector('#line i'), stops = [...document.querySelectorAll('.stop')];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, LAST = STOPS.length - 1;
 
   let gl;
   try { gl = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
@@ -15,22 +15,23 @@ const story = (() => {
 
   /* ---- studio ---- */
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, 1, 600);
+  gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.02;
   gl.shadowMap.enabled = true;
   gl.shadowMap.type = THREE.PCFSoftShadowMap;
   {
     const room = new THREE.Scene();
     const wall = (i, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color('#fffdf9').multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); room.add(m); };
-    wall(.62, 20, 20, 20, 0, 0, 0); wall(5, 9, .2, 4, 0, 9, 2); wall(4, .2, 9, 2, -9, 2, 3); wall(1.6, .2, 9, 3, 9, 2, 4);
+    wall(.5, 20, 20, 20, 0, 0, 0); wall(9, 7, .2, 3, 1, 9, 3); wall(7, .2, 7, 1.4, -9, 3, 3); wall(3, .2, 8, 3, 9, 2, 4); wall(.12, 18, .2, 18, 0, -8, 0); for (let i = 0; i < 4; i++) wall(5, 1, .2, 5, -6 + i * 3.4, 9.2, -4); wall(5, 5, 4, .2, 0, 3, -9);
     const pm = new THREE.PMREMGenerator(gl);
     scene.environment = pm.fromScene(room, .02).texture;
     pm.dispose();
   }
-  const sun = new THREE.DirectionalLight('#fff9f1', 1.35);
+  const sun = new THREE.DirectionalLight('#fff1df', 2.7);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(innerWidth > 900 ? 2048 : 1024);
   Object.assign(sun.shadow.camera, { near: 1, far: 220 });
-  sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; sun.shadow.radius = 7;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 420), new THREE.ShadowMaterial({ color: '#2a2620', opacity: .24 }));
+  sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; sun.shadow.radius = 4.5;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 420), new THREE.ShadowMaterial({ color: '#2a2620', opacity: .34 }));
   floor.rotation.x = FLAT; floor.receiveShadow = true;
   scene.add(sun, sun.target, floor);
   scene.fog = new THREE.Fog('#d9d6d0', 40, 120);
@@ -41,20 +42,20 @@ const story = (() => {
 
   /* ---- the cast ---- */
   const S = WAY.s, END = WAY.total, reachOf = WAY.at;
-  const road = makeRoad(), source = makeSource(), bug = makeBug(), page = makePage(), lamp = makeLamp(), lens = makeLens(), door = makeDoor(), person = makePerson(), jar = makeJar(), parcel = makeParcel();
+  const road = makeRoad(), source = makeSource(), bug = makeBug(), page = makePage(), lamp = makeLamp(), lens = makeLens(), door = makeDoor(), person = new THREE.Group(), jar = makeJar(), parcel = makeParcel();
   const gates = ['DEV', 'QA', 'UAT'].map((n, i) => { const g = makeGate(n, 12.2, 4.6, 13.8, .5); g.position.z = -[94, 102, 110][i]; return g; });
   const DOORS = ['Chrome', 'Firefox', 'Safari', 'Android', 'iPhone'].map((n, i) => { const g = makeGate(n, 2, 3.2, 2.4); g.name.scale.setScalar(1.12); g.position.set((i - 2) * 2.4, 0, -151.6); return g; });
-  const wings = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.BoxGeometry(.85, 4.7, .7), paint('#cbc7bf', .5, .05)); m.position.set(s * 6.42, 2.35, -151.6); m.castShadow = m.receiveShadow = true; return m; });
-  const cover = new THREE.Mesh(slab(3.8, 3.2, 1.5, .22, .06, 5), paint('#a8a49c', .55, .05)); cover.position.set(-2.9, 1.6, -51.6); cover.castShadow = cover.receiveShadow = true;
+  const wings = [-1, 1].map(s => { const m = new THREE.Mesh(new THREE.BoxGeometry(.85, 4.7, .7), new THREE.MeshStandardMaterial({ color: '#a9a8a5', roughness: .42, metalness: .75 })); m.position.set(s * 6.42, 2.35, -151.6); m.castShadow = m.receiveShadow = true; return m; });
+  const cover = new THREE.Mesh(slab(3.8, 3.2, 1.5, .22, .06, 5), paint('#232528', .5)); { const n = label('RELAY 5V', 3, .75, 84, '#c9c8c4'); n.position.set(0, .5, .76); cover.add(n); } cover.position.set(-2.9, 1.6, -51.6); cover.castShadow = cover.receiveShadow = true;
   lamp.position.set(9.6, 0, -71); lens.scale.setScalar(2.1);
   scene.add(road, source, bug, page, lamp, lens, door, person, jar, parcel, cover, ...gates, ...DOORS, ...wings);
-  person.scale.setScalar(8.2);
+  person.scale.setScalar(17);
 
   const many = (geo, mat, n, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = m.receiveShadow = shadow; scene.add(m); return m; };
   const o = new THREE.Object3D(), f = WAY.get(0), v = new THREE.Vector3(), tint = new THREE.Color();
 
   /* red footprints, all the way from the line where it was born */
-  const STEP = .3, STEPS = Math.floor(END / STEP), prints = many(new THREE.SphereGeometry(.075, 8, 5), new THREE.MeshStandardMaterial({ color: TONE.bug, roughness: .7 }), STEPS, false);
+  const STEP = .3, STEPS = Math.floor(END / STEP), prints = many(new THREE.SphereGeometry(.075, 8, 5), new THREE.MeshStandardMaterial({ color: '#b81d0d', roughness: .35 }), STEPS, false);
   const printAt = [];
   for (let i = 0; i < STEPS; i++) {
     const g = WAY.get(i * STEP), s = i % 2 ? 1 : -1, w = i % 3 ? .5 : .36;
@@ -65,10 +66,10 @@ const story = (() => {
   let near = [0, 0];
 
   /* the stamps, and the tick that each one leaves */
-  const ROWS = [120.5, 124.5, 128.5, 132.5, 136.5], stamps = many(STAMP, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .42, metalness: .1 }), 15);
+  const ROWS = [120.5, 124.5, 128.5, 132.5, 136.5], stamps = many(STAMP, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .4, clearcoat: 1, clearcoatRoughness: .1 }), 15);
   const mark = picture(128, 128); tick(mark.g, 64, 64, 52); mark.t.needsUpdate = true;
   const marks = many(new THREE.PlaneGeometry(1.9, 1.9).rotateX(FLAT), new THREE.MeshBasicMaterial({ map: mark.t, transparent: true, depthWrite: false }), 15, false);
-  const tiles = many(slab(3.3, 3.3, .1, .2, .03, 4).rotateX(FLAT), paint('#c6c3bb', .7), 15, false); tiles.receiveShadow = true;
+  const tiles = many(slab(3.3, 3.3, .1, .2, .03, 4).rotateX(FLAT), paint('#d8d5cd', .75), 15, false); tiles.receiveShadow = true;
   for (let i = 0; i < 15; i++) { o.position.set((i % 3 - 1) * 3.75, .03, -ROWS[Math.floor(i / 3)]); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); tiles.setMatrixAt(i, o.matrix); }
 
   /* a hundred lenses, one for each tester */
@@ -77,14 +78,21 @@ const story = (() => {
   const poles = many(new THREE.CylinderGeometry(.045, .06, 1, 8).translate(0, .5, 0), paint('#aaa69e', .4, .3), 100);
   SEAT.forEach(([x, y, s], i) => { o.position.set(x, 0, -s); o.rotation.set(0, 0, 0); o.scale.set(1, y - 1.6, 1); o.updateMatrix(); poles.setMatrixAt(i, o.matrix); });
 
-  /* The shadow of whoever is in the door reaches the bug first. */
-  const shade = new THREE.Mesh(person.children[0].geometry.clone(), paint('#adaca9', .75)); shade.frustumCulled = false; shade.receiveShadow = true; scene.add(shade);
-  { const a = shade.geometry.attributes, q = a.position; for (let i = 0; i < q.count; i++) { q.setXYZ(i, q.getX(i) * 8.2, .055 + q.getZ(i) * .02, q.getY(i) * 5.4); a.normal.setXYZ(i, 0, 1, 0); } }
-  shade.material.side = THREE.DoubleSide;
+  /* ---- whoever stands in the last door. The three poses are blended; positions are in metres, from between the feet. ---- */
+  const POSES = {
+    stand: { hip: [0, -.012, 0], lean: 0, twist: 0, look: [.30, -.02, 0], footL: [-.10, 0, 0], footR: [.10, 0, .03], heelR: 0, L: { at: [.27, 1.24, .34], along: [-.4, .8, .45], palm: [-.8, -.2, -.5], bend: [.6, -.8, -.4] }, R: { at: [-.34, .86, .22], along: [0, -.6, .8], palm: [1, 0, 0], bend: [-.25, 0, -1] } },
+    reach: { hip: [-.02, -.60, -.04], lean: 1.20, twist: .26, look: [.62, -.1, 0], footL: [-.06, 0, .20], footR: [.07, .05, -.20], heelR: .75, L: { at: [.27, .52, .50], along: [-.3, .3, .9], palm: [-.6, -.6, -.2], bend: [.9, 0, -.4] }, R: { at: [-.13, .098, .50], along: [.5, -.45, .72], palm: [.72, -.05, -.6], bend: [-.8, .4, -.3] } },
+    show: { hip: [0, -.012, 0], lean: .02, twist: .05, look: [.05, -.05, .03], footL: [-.10, 0, 0], footR: [.10, 0, .03], heelR: 0, L: { at: [.25, 1.24, .34], along: [-.5, .75, .45], palm: [-.8, -.2, -.5], bend: [.6, -.8, -.4] }, R: { at: [-.15, 1.33, .38], along: [.55, .3, .78], palm: [.72, 0, -.6], bend: [-.7, -.8, -.2] } }
+  };
+  const between = (a, b, k) => typeof a === 'number' ? mix(a, b, k) : Array.isArray(a) ? a.map((x, i) => mix(x, b[i], k)) : Object.fromEntries(Object.keys(a).map(n => [n, between(a[n], b[n], k)]));
+  const SIZE = 17, HELD = -.035;
+  let figure = null;
+  const magnifier = makeLens(); magnifier.scale.setScalar(.052);
+  loadAvatar('avatar/avatar.bin').then(a => { figure = a; person.add(a, magnifier); warm(); if (held) draw(); }).catch(() => {});
 
   /* ---- where the bug is at each point of the story ---- */
   const GO = [[0, 0], [1.1, 0], [2, reachOf(13)], [2.62, S.page], [3, reachOf(38)], [3.3, S.hide], [3.84, S.hide], [4.12, reachOf(58)], [5, reachOf(83)], [5.3, S.dev], [5.56, S.qa], [5.82, S.uat], [6.08, reachOf(117)], [6.94, S.stamped],
-    [7.16, S.t0], [7.32, S.t1], [7.47, S.t2], [7.61, S.t3], [7.76, S.t4], [7.88, S.through], [8.1, S.hall], [8.98, reachOf(186)], [9.3, END], [13, END]];
+    [7.16, S.t0], [7.32, S.t1], [7.47, S.t2], [7.61, S.t3], [7.76, S.t4], [7.88, S.through], [8.1, S.hall], [8.98, reachOf(185)], [9.3, END], [13, END]];
   /* The camera: how far it leaves the bug for a fixed point (x, y, distance), the width and height of the picture, the angle down and round
      (0 is behind the bug, 3.14 in front of it) and the width of the lens. Sizes are blended as proportions, so that a zoom keeps an even pace. */
   const SHOTS = [
@@ -96,8 +104,9 @@ const story = (() => {
     [6.12, .5, 0, 2.6, 118, 10.5, 9, .09, 1.95, 34], [6.55, .4, 0, 2.6, 128, 10.5, 9, .09, 2.2, 34], [6.9, .5, 0, 2.4, 141, 11, 9.4, .14, 1.7, 34],
     [7.18, .85, 0, 2, 150.5, 13.4, 9.4, .26, .22, 34], [7.62, .85, 0, 2, 150.5, 13, 9.2, .28, -.12, 34], [7.84, .7, 2.6, 1.6, 153, 10, 8.8, .45, -.16, 36], [7.98, .5, 0, 2, 162, 10, 9, .6, -.05, 40],
     [8.16, .5, 0, 2.6, 170, 10.6, 9.6, .32, 0, 44], [8.34, .3, 0, 2.8, 174, 10, 9.4, .2, .04, 44], [8.56, .2, 0, 2.2, 178, 10, 9.4, .8, 1.5, 44], [8.76, .2, 0, 2.1, 181, 8, 8, .16, 2.85, 44], [8.93, .2, 0, 2.1, 184, 7.8, 8, .12, 2.9, 44],
-    [9.16, .5, 0, 3, 197, 10, 9.6, .12, 1.5, 44], [9.3, .8, 0, 5, 199, 12, 13, .16, .55, 48], [9.46, 1, .2, 7.9, 200, 14.6, 18.6, -.21, .05, 52], [9.68, 1, .2, 7.7, 200, 14.2, 18.4, -.21, .02, 52],
-    [10.02, 1, .6, 1.6, 194, 6, 5.8, .13, .3, 38], [10.75, 1, .8, 1.6, 194, 6.6, 6.2, .13, .46, 38], [11.4, 1, 0, 0, 150, 50, 44, .42, .62, 34], [12, 1, 0, 0, 104, 92, 74, .62, .8, 30], [13, 1, 0, 0, 104, 92, 74, .62, .8, 30]
+    [9.14, .5, 2, 5, 200, 15, 13, .10, 1.2, 44], [9.28, .8, 1.4, 9, 201, 18, 22, .02, .5, 48], [9.46, 1, 1.2, 14.6, 201, 21, 35, -.20, .06, 52], [9.62, 1, 1.0, 13.6, 201, 20, 33, -.15, .02, 52],
+    [9.86, 1, .8, 8.2, 197, 14.5, 20, .02, .10, 46], [10.08, 1, .1, 1.5, 193.5, 6.4, 5.8, .20, .16, 38], [10.34, 1, .1, 1.5, 193.5, 6.2, 5.6, .20, .30, 38], [10.6, 1, .8, 10.4, 195, 14.5, 17, .08, .26, 40], [10.95, 1, 1.4, 24.2, 199, 15.6, 17.4, .02, .20, 34],
+    [11.3, 1, 1.5, 24.9, 199.5, 15.4, 15.8, .01, .06, 32], [11.7, 1, 1.5, 24.9, 199.5, 15.3, 15.5, .01, -.06, 32], [13, 1, 1.5, 24.9, 199.5, 15.3, 15.5, .01, -.06, 32]
   ];
   /* A smooth curve through a table of values. It never overshoots, and never jolts at a row. */
   function flow(rows) {
@@ -119,31 +128,29 @@ const story = (() => {
   const flat = flow([[0, 0], [5.45, 0], [5.56, .25], [5.68, .1], [5.8, 1], [5.88, 1], [6.02, 0], [7.68, 0], [7.8, .95], [7.88, .95], [7.98, 0], [13, 0]]);
   const aim = flow([[0, 9, 60], [3.1, 9, 60], [3.32, 5.5, 47], [3.52, -1.5, 45], [3.62, -4.5, 46], [3.74, -8, 52], [4, -14, 66], [13, -14, 66]]);
 
-  let W = 0, H = 0, view = {}, starts = [], ratio = Math.min(devicePixelRatio || 1, 2);
+  let W = 0, H = 0, tallest = 0, view = {}, marks_ = [], ratio = Math.min(devicePixelRatio || 1, 2);
+  /* The page sets the pace: a stop of the story begins when its panel is in the middle of the screen, and plays on while the panel leaves. */
   function measure() {
-    const vh = stage.clientHeight || innerHeight, w = document.documentElement.clientWidth, h = canvas.clientHeight || innerHeight;
-    if (w === W && h === H && starts.vh === vh) return;
-    starts = [0]; starts.vh = vh;
-    CHAPTERS.forEach((c, i) => starts.push(starts[i] + c.long * vh));
-    main.style.height = starts[LAST + 1] + vh + 'px';
-    W = w; H = h;
-    view = W >= 900 && W / vh >= 1.1 ? { x: W * .69, y: vh * .5, w: W * .5, h: vh * .8 } : { x: W / 2, y: vh * .345, w: W * .96, h: vh * .53 };
-    gl.setPixelRatio(ratio);
-    gl.setSize(W, H, false);
-    cam.aspect = W / H;
+    const vh = innerHeight, w = document.documentElement.clientWidth, h = canvas.clientHeight || vh, full = document.documentElement.scrollHeight;
+    if (w === W && h === H && full === tallest && marks_.vh === vh) return;
+    const end = Math.max(1, full - vh);
+    marks_ = [[0, 0]]; marks_.vh = vh; tallest = full;
+    stops.forEach((s, i) => { if (!i) return; const b = s.firstElementChild.getBoundingClientRect(); marks_.push([clamp(b.top + scrollY + b.height / 2 - vh * .5, marks_[i - 1][0] + 1, end - LAST + i), i + .1]); });
+    marks_.push([Math.max(end, marks_[LAST][0] + 1), LAST + .7]);
+    if (w !== W || h !== H) {
+      W = w; H = h;
+      gl.setPixelRatio(ratio); gl.setSize(W, H, false); cam.aspect = W / H;
+    }
+    view = W >= 900 && W / vh >= 1.1 ? { x: W * .69, y: vh * .5, w: W * .5, h: vh * .8 } : { x: W / 2, y: vh * .36, w: W * .96, h: vh * .56 };
   }
-  const fromScroll = y => {
-    for (let i = 0; i <= LAST; i++) if (y < starts[i + 1]) return i + Math.max(0, y - starts[i]) / (starts[i + 1] - starts[i]);
-    return LAST + 1 + clamp((y - starts[LAST + 1]) / Math.max(1, document.documentElement.scrollHeight - innerHeight - starts[LAST + 1]));
-  };
-  const toScroll = p => { const i = Math.min(LAST, Math.floor(p)); return starts[i] + (p - i) * (starts[i + 1] - starts[i]); };
+  const walk = (x, a, b) => { let i = 0; while (i < marks_.length - 2 && x >= marks_[i + 1][a]) i++; const p = marks_[i], q = marks_[i + 1]; return mix(p[b], q[b], clamp((x - p[a]) / (q[a] - p[a]))); };
+  const fromScroll = y => walk(y, 0, 1), toScroll = p => walk(p, 1, 0);
 
   /* ---- one frame ---- */
   const DAY = new THREE.Color('#d9d6d0'), DUSK = new THREE.Color('#84817b'), RED = new THREE.Color(TONE.bug), GREEN = new THREE.Color(TONE.pass), IDLE = new THREE.Color(TONE.idle), ROAD = new THREE.Color('#adaca9'), SHADE = new THREE.Color('#4d4b47'), LIGHT = new THREE.Color('#fffefa');
   const L = new THREE.Vector3(-8, 18, 10).normalize(), LX = new THREE.Vector3(0, 1, 0).cross(L).normalize(), LY = L.clone().cross(LX), dusk = $('dusk').style;
   const bump = (p, a, b, c, d) => Math.min(seg(p, a, b), 1 - seg(p, c, d));
   const light = (m, k, c = RED) => { m.color.copy(IDLE).lerp(c, k); m.emissive.copy(m.color).multiplyScalar(.5 * k); };
-  let shown = -1;
 
   function pose(p, now) {
     const idle = calm ? 0 : 1, d = where(p)[0], s = shot(p), wide = Math.exp(s[4]), down = s[6], side = s[7] + Math.sin(now * .3) * .012 * idle, fov = Math.exp(s[8]);
@@ -154,8 +161,8 @@ const story = (() => {
     /* ---- the bug ---- */
     const low = flat(p)[0], pace = clamp((where(Math.min(13, p + .01))[0] - where(Math.max(0, p - .01))[0]) / .5), still = 1 - pace;
     /* At the start it looks at the reader, behind the block it peeks at the light, at the end it is turned round in its jar. */
-    const turn = (1 - seg(p, .35, 1)) * -2.75 + bump(p, 3.36, 3.44, 3.76, 3.84) * -.35 + seg(p, 9.84, 10.1) * -2.72;
-    const fear = Math.max(bump(p, 3.3, 3.4, 3.8, 3.9), bump(p, 8.2, 8.5, 9, 9.2) * .6, bump(p, 9.2, 9.36, 9.95, 10.1), bump(p, 4.3, 4.5, 4.8, 5) * .6);
+    const turn = (1 - seg(p, .35, 1)) * -2.75 + bump(p, 3.36, 3.44, 3.76, 3.84) * -.35 + seg(p, 9.95, 10.2) * -2.72;
+    const fear = Math.max(bump(p, 3.3, 3.4, 3.8, 3.9), bump(p, 8.2, 8.5, 9, 9.2) * .6, bump(p, 9.2, 9.36, 10.0, 10.2), bump(p, 4.3, 4.5, 4.8, 5) * .6);
     bug.position.set(bx, 0, bz);
     bug.rotation.y = f.turn + turn;
     const breathe = Math.sin(now * 2.2) * .008 * idle, stride = d / 1.05 * Math.PI * 2 + (turn * 1.6);
@@ -168,13 +175,13 @@ const story = (() => {
       l.rotation.z = l.side * (Math.max(0, Math.sin(a) * .34 * step) - low * .1);
       l.scale.set(1 + low * .22, 1 - low * .4, 1); l.position.y = mix(.29, .18, low);
     });
-    const glance = bump(p, 1, 1.15, 1.6, 1.8) * -.25 + bump(p, 9.25, 9.42, 9.9, 10) * -.5;
+    const glance = bump(p, 1, 1.15, 1.6, 1.8) * -.25 + bump(p, 9.25, 9.42, 9.9, 10) * -.6;
     bug.head.rotation.set(glance + Math.sin(now * .9) * .03 * idle, Math.sin(now * .55) * .12 * still * idle, 0);
     bug.feelers.forEach((x, i) => { x.rotation.x = -fear * .75 - low * .9 + Math.sin(now * 2.6 + i * 1.7) * .09 * idle + Math.sin(stride + i * 2) * .1 * pace; x.rotation.z = (i ? -1 : 1) * fear * .25; });
-    const blink = idle * Math.max(0, 1 - Math.abs((now + 1.2) % 4.3 - .1) / .1), sleepy = seg(p, 10, 10.3) * .3;
+    const blink = idle * Math.max(0, 1 - Math.abs((now + 1.2) % 4.3 - .1) / .1), sleepy = seg(p, 10.1, 10.4) * .3;
     bug.eyes.forEach((e, i) => {
-      e.scale.setScalar(1 + fear * .28); e.dot.scale.setScalar(.06 * (1 - fear * .35));
-      e.dot.position.set(Math.sin(now * .7) * .008 * idle, .004, .07);
+      e.scale.setScalar(1 + fear * .28); e.dot.scale.setScalar(.054 * (1 - fear * .35));
+      e.dot.position.set(Math.sin(now * .7) * .008 * idle, .004, .058);
       e.lid.rotation.x = mix(-.75, .95, Math.max(blink, sleepy, (1 - fear) * .22));
       e.lid.rotation.z = (i ? 1 : -1) * -.18 * (1 - fear);
     });
@@ -206,11 +213,11 @@ const story = (() => {
     cam.setViewOffset(W, H, W / 2 - view.x, H / 2 - view.y, W, H);
 
     /* ---- daylight, and the dusk that the lamp needs ---- */
-    const dim = bump(p, 2.86, 3.24, 3.86, 4.25), high = seg(p, 11, 11.6);
+    const dim = bump(p, 2.86, 3.24, 3.86, 4.25);
     scene.fog.color.copy(DAY).lerp(DUSK, dim);
-    scene.fog.near = dist + 12 + wide * .5 + high * 60; scene.fog.far = dist + 74 + wide * 2 + high * 200;
-    sun.intensity = 1.35 * (1 - dim * .86); dusk.opacity = dim; document.body.style.setProperty('--dim', dim.toFixed(3));
-    if (pose.dim !== dim) { pose.dim = dim; scene.traverse(x => { if (x.material && 'envMapIntensity' in x.material) x.material.envMapIntensity = 1 - dim * .62; }); }
+    scene.fog.near = dist + 12 + wide * .5; scene.fog.far = dist + 74 + wide * 2;
+    sun.intensity = 2.7 * (1 - dim * .86); dusk.opacity = dim; document.body.style.setProperty('--dim', dim.toFixed(3));
+    if (pose.dim !== dim) { pose.dim = dim; scene.traverse(x => { if (x.material && 'envMapIntensity' in x.material) { x.userData.env ??= x.material.envMapIntensity; x.material.envMapIntensity = x.userData.env * (1 - dim * .62); } }); }
 
     /* the sun travels along, in whole shadow pixels so that edges never shimmer */
     const reach = Math.max(17, wide * .9), sc = sun.shadow.camera, px = 2 * reach / sun.shadow.mapSize.x;
@@ -219,12 +226,12 @@ const story = (() => {
     sun.target.position.set(0, 0, 0).addScaledVector(LX, a).addScaledVector(LY, b).addScaledVector(L, c);
     sun.position.copy(sun.target.position).addScaledVector(L, 70);
     sun.target.updateMatrixWorld();
-    floor.position.set(0, -.02, -100);
+    floor.position.set(0, -.9, -100);
 
     /* ---- the page slides in, and falls just behind it ---- */
     const fall = clamp((p - 2.67) / .15);
-    page.position.set(-15 + seg(p, 1.75, 2.3) * 12.4, .1 - 1.4 * seg(p, 2.92, 3.2) * (p < 10), -27); page.rotation.x = -Math.PI / 2 * .985 * fall * fall;
-    page.visible = p > 1.7 && p < 3.2 || p > 10.9;
+    page.position.set(-15 + seg(p, 1.75, 2.3) * 12.4, .1 - 1.4 * seg(p, 2.92, 3.2), -27); page.rotation.x = -Math.PI / 2 * .985 * fall * fall;
+    page.visible = p > 1.7 && p < 3.2;
 
     /* ---- the lamp ---- */
     const q = aim(p), on = bump(p, 3.06, 3.26, 3.88, 4.08);
@@ -244,22 +251,22 @@ const story = (() => {
     });
 
     /* ---- the stamps come down just behind it, and leave a tick ---- */
-    if (p > 5.4 && p < 7.6 || p > 10.9 || pose.stamps !== 1) {
+    if (p > 5.4 && p < 7.6 || pose.stamps !== 1) {
       pose.stamps = 1;
       for (let i = 0; i < 15; i++) {
         const r = Math.floor(i / 3), e = run - ROWS[r] - (i % 3 - 1) * .35, hit = Math.min(Math.pow(clamp((e - 1.3) / 1.1), 2), 1 - seg(e, 3.4, 6.5)), hang = Math.sin(e * .9 + i) * .16 * (1 - hit);
-        o.position.set((i % 3 - 1) * 3.75, .12 + (4 + hang) * (1 - hit) + 16 * seg(p, 6.96, 7.14) - 15 * seg(p, 10.95, 11.1), -ROWS[r]); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); stamps.setMatrixAt(i, o.matrix);
+        o.position.set((i % 3 - 1) * 3.75, .12 + (4 + hang) * (1 - hit) + 16 * seg(p, 6.96, 7.14), -ROWS[r]); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); stamps.setMatrixAt(i, o.matrix);
         o.position.y = .12; o.scale.setScalar(e > 2.4 ? 1 : .0001); o.updateMatrix(); marks.setMatrixAt(i, o.matrix);
       }
       stamps.instanceMatrix.needsUpdate = marks.instanceMatrix.needsUpdate = true;
     }
 
-    stamps.visible = p < 7.2 || p > 10.95;
+    stamps.visible = p < 7.2;
 
     /* ---- five browsers: each shutter is down before it gets there ---- */
     const T = [S.t0, S.t1, S.t2, S.t3, S.t4];
     /* once it is through, the wall sinks out of the way of the camera */
-    const sunk = -6 * seg(p, 7.9, 8.06) * (p < 10.5);
+    const sunk = -6 * seg(p, 7.9, 8.06);
     wings.forEach(m => m.position.y = 2.35 + sunk);
     DOORS.forEach((g, i) => {
       g.position.y = sunk; g.visible = sunk > -5.9; if (i < 2) wings[i].visible = g.visible;
@@ -269,7 +276,9 @@ const story = (() => {
     });
 
     /* ---- a hundred lenses turn to look ---- */
-    eyes.visible = glass.visible = poles.visible = p > 6.6;
+    /* and sink out of the way before the glass comes down */
+    const away = seg(p, 9.42, 9.8); eyes.position.y = glass.position.y = poles.position.y = -16 * away;
+    eyes.visible = glass.visible = poles.visible = p > 6.6 && away < 1;
     if (eyes.visible) {
       SEAT.forEach(([x, y, z], i) => {
         const k = seg(run - z, -20 + i % 7, -9 + i % 5), sgn = Math.sign(x);
@@ -282,31 +291,31 @@ const story = (() => {
     }
 
     /* ---- the last door ---- */
-    const here = seg(p, 8.72, 8.8);
-    person.visible = shade.visible = here > .5; person.position.set(-2.2, .02, -201.4); person.rotation.y = .1 + Math.sin(now * .5) * .012 * idle;
-    const cast = seg(p, 8.95, 9.25);
-    shade.visible = cast > .001 && p < 11.2;
-    shade.position.set(-2.2, 0, -200.8); shade.scale.z = Math.max(.01, cast);
-    shade.material.color.copy(ROAD).lerp(SHADE, .55 * cast);
-    door.edge.color.copy(LIGHT).lerp(GREEN, seg(p, 10.2, 10.5));
+    person.position.set(2.2, .02, -202); person.visible = !!figure && p > 8.6;
+    const down_ = seg(p, 9.48, 9.92), rise = seg(p, 10.42, 10.95);
+    const pose_ = rise > 0 ? between(POSES.reach, POSES.show, rise) : between(POSES.stand, POSES.reach, down_);
+    const hand = pose_.R.at; let jx = hand[0], jy = hand[1], jz = hand[2];
+    if (person.visible) {
+      const br = Math.sin(now * 1.3) * idle; pose_.hip[1] += br * .0022; pose_.lean += br * .004; pose_.look[1] += Math.sin(now * .43) * .035 * idle; pose_.look[0] += Math.sin(now * .61) * .015 * idle;
+      figure.pose(pose_);
+      figure.blink(idle * Math.max(0, 1 - Math.abs(now % 4.7 - .12) / .12));
+      const wake = seg(p, 10.95, 11.2), aimed = clamp(-.14 * (1 - wake), -.3, .3);
+      figure.eyes.forEach(e => e.rotation.set(-aimed + .02 * Math.sin(now * .7) * idle, 0, 0));
+      magnifier.position.set(...pose_.L.at); v.set(...pose_.L.along).normalize();
+      magnifier.quaternion.setFromUnitVectors(o.position.set(0, -1, 0), v.set(-.16, 1, .10).normalize()); magnifier.position.addScaledVector(v, .115);
+    }
+    door.edge.color.copy(LIGHT).lerp(GREEN, seg(p, 10.0, 10.3));
 
-    /* ---- the jar, and the release ---- */
-    const drop = seg(p, 9.62, 9.86), bounce = Math.sin(clamp((p - 9.86) / .1) * Math.PI) * .07;
-    jar.visible = p > 9.55; jar.position.set(bx, .05 + (1 - drop) * 17 + bounce, bz);
-    const sent = seg(p, 10.12, 10.85);
-    parcel.visible = p > 9.98; parcel.position.set(3.5, .02 + Math.abs(Math.sin(sent * Math.PI * 5)) * .05, -mix(172, 214, sent));
+    /* ---- the glass, the card and the release ---- */
+    jar.visible = p > 8.6 && (!!figure || p > 9.6);
+    jar.position.set(2.2 + jx * SIZE, .02 + (jy + HELD) * SIZE + .13, -202 + jz * SIZE);
+    jar.card.position.x = -7 * (1 - seg(p, 10.08, 10.34)); jar.card.visible = p > 10.06;
+    if (rise > 0) { bug.position.set(jar.position.x, jar.position.y - 1.12, jar.position.z); bug.rotation.y += rise * .35; }
+    const sent = seg(p, 9.98, 10.5);
+    parcel.visible = p > 9.9 && p < 11; parcel.scale.setScalar(1.5); parcel.position.set(-5.4, .02 + Math.abs(Math.sin(sent * Math.PI * 5)) * .05, -mix(176, 222, sent));
   }
 
-  function words(p) {
-    const c = p >= LAST + 1 ? -1 : Math.min(LAST, Math.floor(p + (p % 1 > .97 ? .03 : 0)));
-    const left = clamp((scrollY - starts[LAST + 1]) / (starts.vh * .45));
-    stage.style.opacity = 1 - left;
-    document.body.classList.toggle('reading', left > .5);
-    bar.style.transform = `scaleX(${clamp(p / (LAST + 1))})`;
-    if (c === shown) return;
-    shown = c;
-    says.forEach((s, i) => s.classList.toggle('on', i === c || c === -1 && i === LAST));
-  }
+  function words(p) { bar.style.transform = `scaleX(${clamp(scrollY / Math.max(1, tallest - innerHeight))})`; }
 
   /* ---- the loop: the scene follows the scroll on a soft spring ---- */
   let clock = 0, last = 0, pos = 0, speed = 0, held = false, slow = 0, seen = 0;
@@ -315,16 +324,18 @@ const story = (() => {
     if (held) return;
     requestAnimationFrame(tickOver);
     const gap = last ? ms - last : 16;
-    if (++seen > 20 && ratio > 1 && gap < 200) { slow = mix(slow, gap, .06); if (slow > 26) { ratio = Math.max(1, ratio * .8); slow = 0; seen = -30; W = 0; } }
+    /* A slow phone gets fewer pixels first, then shadows on every third frame. */
+    if (++seen > 20 && gap < 200 && gl.shadowMap.autoUpdate) { slow = mix(slow, gap, .06); if (slow > 26) { if (ratio > 1) { ratio = Math.max(1, ratio * .8); W = 0; } else gl.shadowMap.autoUpdate = false; slow = 0; seen = -30; } }
+    if (seen % 3 === 0) gl.shadowMap.needsUpdate = true;
     last = ms;
     const dt = Math.min(.05, gap / 1000);
     clock += dt;
     measure();
     const goal = fromScroll(scrollY);
-    if (calm) { const c = Math.floor(goal); pos = c > LAST ? LAST + 1 : c ? c + .9 : 0; }
+    if (calm) { const c = Math.floor(goal); pos = c ? c + (c === LAST ? .5 : .7) : 0; }
     else {
-      if (Math.abs(goal - pos) > 2.5) { pos = goal + Math.sign(pos - goal) * 1.2; speed = 0; }
-      for (let i = 0; i < 4; i++) { const h = dt / 4; speed += ((goal - pos) * 60 - speed * 15.5) * h; pos = clamp(pos + speed * h, 0, LAST + 2); }
+      if (Math.abs(goal - pos) > 3) { pos = goal + Math.sign(pos - goal) * 1.2; speed = 0; }
+      for (let i = 0; i < 4; i++) { const h = dt / 4; speed += ((goal - pos) * 60 - speed * 15.5) * h; pos = clamp(pos + speed * h, 0, LAST + 1); }
     }
     draw();
   }
@@ -345,7 +356,7 @@ const story = (() => {
   requestAnimationFrame(tickOver);
 
   return {
-    toScroll,
+    toScroll, fromScroll,
     get state() { return { pos, ratio, calls: gl.info.render.calls, tris: gl.info.render.triangles }; },
     /* Used by the tests: where the bug is on the screen, and how large. */
     probe(p) { held = true; pose(p, 5); cam.updateMatrixWorld(); const a = bug.position.clone().project(cam); return { x: (a.x + 1) / 2 * W, y: (1 - a.y) / 2 * H, zoom: 1 / cam.position.distanceTo(bug.position) }; },

@@ -3,30 +3,42 @@ import { test, expect, type Page } from '@playwright/test';
 /* Checks for this site. Point SITE at any copy of it:
    SITE=https://example.com/ npx playwright test */
 const site = process.env.SITE ?? 'http://localhost:8000/';
-const chapter = (page: Page, i: number) => page.locator(`.say[data-i="${i}"]`);
-const go = (page: Page, p: number) => page.evaluate(p => scrollTo(0, (window as any).eval('story').toScroll(p)), p);
+const LAST = 11;
+const panels = (page: Page) => page.locator('#story .panel');
 
 test.beforeEach(async ({ page }) => { await page.goto(site); });
 
 test('says who this is on the first screen', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Junaid Aziz');
-  await expect(chapter(page, 0)).toContainText('Senior SQA engineer');
+  await expect(page.locator('.hero')).toContainText('Senior SQA engineer');
 });
 
 for (const [name, width, height] of [['phone', 360, 640], ['laptop', 1280, 760]] as const)
-  test(`every chapter fits and lines up on a ${name}`, async ({ page }) => {
+  test(`every panel scrolls through and lines up on a ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
+    await expect(panels(page)).toHaveCount(LAST);
+    await page.evaluate(() => (window as any).eval('story').hold(0)); // layout only, so the drawing can rest
     const lefts = new Set<number>();
-    for (let i = 0; i <= 10; i++) {
-      await go(page, i + .5);
-      await expect(chapter(page, i)).toHaveClass(/\bon\b/);
-      const b = (await chapter(page, i).boundingBox())!;
-      expect(b.y).toBeGreaterThan(height * .3 * (name === 'phone' ? 1 : .2));
-      expect(b.y + b.height).toBeLessThanOrEqual(height);
+    for (const panel of await panels(page).all()) {
+      await panel.scrollIntoViewIfNeeded();
+      await expect(panel).toBeInViewport();
+      const b = (await panel.boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(width);
       lefts.add(Math.round(b.x));
     }
     expect(lefts.size).toBe(1);
   });
+
+test('the story keeps step with the panels', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 780 });
+  const steps = await page.evaluate(() => {
+    const story = (window as any).eval('story'), out: number[] = [], end = document.documentElement.scrollHeight - innerHeight;
+    for (let y = 0; y <= end; y += 40) out.push(story.fromScroll(y));
+    return out;
+  });
+  for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThan(steps[i - 1]);
+  expect(steps.at(-1)).toBeGreaterThan(LAST);
+});
 
 test('nothing is wider than the screen', async ({ page }) => {
   for (const width of [360, 768, 1280]) {
@@ -43,7 +55,7 @@ test('the contact links lead to the contact panel', async ({ page }) => {
 test('everything still reads when 3D is not available', async ({ page }) => {
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.reload();
-  await expect(chapter(page, 5)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'DPL' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Skills' })).toBeVisible();
 });
 
@@ -52,9 +64,9 @@ test('the bug and camera never jump while scrolling', async ({ page }) => {
   const worst = await page.evaluate(() => {
     const story = (window as any).eval('story');
     let a: any, speed: any, most = 0, seen = true;
-    for (let p = 0; p < 11; p += .01) {
+    for (let p = 0; p < 11.7; p += .01) {
       const b = story.probe(p);
-      seen &&= b.x > 0 && b.x < 412 && b.y > 50 && b.y < 480;
+      seen &&= b.x > 0 && b.x < 412 && b.y > 50 && b.y < 500;
       if (a) { const v = [b.x - a.x, b.y - a.y]; if (speed) most = Math.max(most, Math.hypot(v[0] - speed[0], v[1] - speed[1])); speed = v; }
       a = b;
     }
