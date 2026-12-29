@@ -38,7 +38,7 @@ function hours(key) {
 const reFonts = () => { fonts(); redraw(); };
 const SIZES = [[.85, 'Small'], [1, 'Medium'], [1.2, 'Large'], [1.4, 'Larger'], [1.65, 'Largest']];
 const fontNames = f => Object.keys(f).map(k => [k, f[k][0]]);
-const KINDS_SET = [['quran', 'Quran'], ['hadith', 'Hadith'], ['dua', 'Duas'], ['durood', 'Durood & Salam'], ['sunnah', 'Sunnah'], ['advice', 'Advice of the Prophet ﷺ'], ['video', 'Shorts'], ['remind', 'Reminders'], ['time', 'For this time of day'], ['order', 'Quran in order'], ['seerah', 'Seerah & Companions'], ['word', 'Quranic Arabic'], ['tasbih', 'Tasbih'], ['scene', 'Dhikr Scenes'], ['insta', 'Instagram']];
+const KINDS_SET = [['quran', 'Quran'], ['hadith', 'Hadith'], ['dua', 'Duas'], ['durood', 'Durood & Salam'], ['sunnah', 'Sunnah'], ['advice', 'Advice of the Prophet ﷺ'], ['video', 'Shorts'], ['remind', 'Reminders'], ['time', 'For this time of day'], ['order', 'Quran in order'], ['seerah', 'Seerah & Companions'], ['word', 'Quranic Arabic'], ['tasbih', 'Tasbih'], ['scene', 'Dhikr Scenes']];
 function amounts() {
   const d = el('div');
   for (const [k, t] of KINDS_SET) d.append(el('div', 'am', el('span', '', t), ...choice([[0, 'Off'], [.5, 'Less'], [1, 'Normal'], [2, 'More']], S[k] ? S.amount[k] || 1 : 0, v => { S[k] = v > 0; if (v) S.amount[k] = v; delete rest[k]; bag = []; requeue(p => S[p.g]); }).childNodes));
@@ -150,6 +150,17 @@ function channelPage(back) {
   };
   draw();
 }
+/* All scenes in their groups; each one, or a whole group, is switched on or off. */
+function sceneChoice() {
+  const box = el('div', 'scg'), draw = () => box.replaceChildren(...SCENE_GROUPS.flatMap(n => {
+    const l = Object.keys(SCENES).filter(k => SCENES[k].g === n), isOn = k => !S.sceneOff.includes(k), on = l.filter(isOn).length, set = (ks, v) => {
+      const off = new Set(S.sceneOff); for (const k of ks) if (v) off.delete(k); else off.add(k); if (Object.keys(SCENES).every(k => off.has(k))) return toast('At least one must stay on');
+      S.sceneOff = [...off]; saveSettings(); requeue(p => p.kind !== 'scene' || !off.has(p.scene)); draw(); };
+    const b = el('button', '', on === l.length ? 'All off' : 'All on'), chips = el('div', 'opts'); b.setAttribute('aria-label', b.textContent + ': ' + n); b.onclick = () => set(l, on !== l.length);
+    for (const k of l) { const c = el('button', 'chip' + (isOn(k) ? ' on' : ''), SCENES[k].n); c.setAttribute('aria-pressed', isOn(k)); c.onclick = () => set([k], !isOn(k)); chips.append(c); }
+    return [el('h3', '', el('span', '', `${n} (${on} of ${l.length})`), b), chips];
+  })); draw(); return box;
+}
 /* ---------- the sections ---------- */
 /* Each item: title, other words to find it by, and what it shows. */
 const LAST_NOTE = () => el('p', 'note', "From Tirmidhi, Abu Dawud, Nasa'i, Ibn Majah and Muwatta, only hadith that no listed scholar graded weak are shown. Tafseer is only Dr Israr Ahmed's Bayan-ul-Quran. Sources: fawazahmed0 Quran API and Hadith API, Quran.com, tafsir_api, HadeethEnc.com, Daily Adhkar & Duas (anno143), QuranicWords. Recitations and the Urdu voice (Shamshad Ali Khan): EveryAyah.com. Videos play in YouTube's own player, from the official channels: " + allChannels().map(c => c.n).filter((x, i, a) => a.indexOf(x) === i).join(', ') + '. Cities: GeoNames.');
@@ -199,15 +210,6 @@ function sections() {
       ['When a Short ends on the Shorts page', 'repeat loop next automatic', () => choice([[false, 'Play it again'], [true, 'Go to the next']], S.reelNext, v => S.reelNext = v)],
       ['Sound on the Shorts page', 'mute silent', () => choice([[true, 'On'], [false, 'Off']], S.reelSound, v => { S.reelSound = v; reels.list.forEach(r => r.sound()); })],
       ['Play by itself', 'autoplay sound', () => el('div', '', onOff('autoplay', redraw), el('p', 'note', 'A video then starts without sound when it is on the screen. This uses more internet.'))],
-    ]],
-    ['Instagram', 'insta', 'Islamic pages in your feed, add your own', [
-      ['Add a page or a post', 'instagram account link url name own new', link('Add from Instagram', S.instaPages.length ? S.instaPages.map(x => '@' + x.u).join(', ') : 'With its link or @name; it then comes in your feed', () => instaPage(() => sectionOf('Instagram')))],
-      ['Instagram in the feed', 'how much more less off', () => amountOf('insta')],
-      ['Pages that show', 'instagram accounts youth club raja zia wajih mugheerah yasmin mogahed tuaha yaqeen nouman', () => {
-        const box = el('div', 'opts'); for (const x of instaPages()) { const b = el('button', 'chip' + (instaShown().includes(x) ? ' on' : ''), x.n); b.onclick = () => {
-          const on = instaShown().includes(x), extra = INSTA.includes(x) && !x.on, l = extra ? S.instaOn : S.instaOff; if (extra ? on : !on) l.splice(l.indexOf(x.u), 1); else l.push(x.u); b.classList.toggle('on', !on); instaChanged(); }; box.append(b); }
-        return el('div', '', box, el('p', 'note', 'These accounts were checked by us; the ones you add are your own choice. Each page comes as Instagram\'s own card with its newest posts, without a login. Tap a post to see it whole.'));
-      }],
     ]],
     ['Quran', 'book', 'Translation, reciter, tap on an ayah', [
       ['Urdu translation', 'israr jalandhry taqi usmani maududi junagarhi', () => dropdown(Object.entries(TRANSLATIONS), S.tr, 'Urdu translation', v => { S.tr = v; requeue(p => !p.audio); })],
@@ -267,12 +269,12 @@ function sections() {
       ['Leave a sin: remind me every day', 'notification time habit check', () => el('div', '', remindAt('leaveNote', 'leaveAt'), el('p', 'note', 'The notification only says "Your daily check-in", so nobody can read from it what it is about.'))],
       ['Leave a sin: delete everything', 'remove habits days private clear', () => { const d = el('div'); row(d, 'Delete all habits and days', leaving.length ? `${leaving.length} now` : 'There are none now', () => { leaving = []; keepLeaving(); plan(); toast('Deleted'); }, 'bad'); return d; }],
     ]],
-    ['Dhikr scenes', 'drop', 'Fire, bridge, sea and more', [
+    ['Dhikr scenes', 'drop', Object.keys(SCENES).length + ' scenes, choose which show', [
       ['Dhikr scenes in the feed', 'animation how much more less off istighfar', () => amountOf('scene')],
-      ['Scenes that show', 'fire bridge window sea garden road animation', () => several(Object.keys(SCENES).map(k => [k, SCENES[k].n]), S.sceneOff, () => requeue(p => p.kind !== 'scene'))],
       ['Dhikr in the scenes', 'istighfar allahu akbar subhanallah', () => several([[5, 'Astaghfirullah'], [19, 'Astaghfirullah wa atubu ilaih'], [3, 'Allahu Akbar'], [1, 'SubhanAllah'], [2, 'Alhamdulillah'], [4, 'La ilaha illallah'], [6, 'La hawla'], [17, 'SubhanAllahi wa bihamdihi']], S.sceneDhikrOff, () => requeue(p => p.kind !== 'scene'))],
       ['A scene is complete after', 'count goal 33 100', () => el('div', '', choice([[10, '10'], [33, '33'], [100, '100']], S.sceneGoal, v => { S.sceneGoal = v; requeue(p => p.kind !== 'scene'); }), el('p', 'note', 'A scene only shows your count; it does not stand for a reward.'))],
       ['Vibration when counting a scene', 'buzz', () => onOff('vibrate', v => v && buzz(40))],
+      ['Scenes that show', 'fire bridge window sea garden road animation', sceneChoice],
     ]],
     ['Using the app', 'gear', 'Tasbih, breaks, sharing, reset', [
       ['Tasbih goal', 'count 33 100', () => choice([[0, 'As in the hadith'], [33, '33'], [34, '34'], [100, '100']], S.tbGoal, v => { S.tbGoal = v; requeue(p => p.kind !== 'tasbih'); })],
@@ -282,7 +284,7 @@ function sections() {
       ['Usual design of share cards', 'picture colour', () => { const c = choice(Object.keys(CARDS).map(k => [k, k[0].toUpperCase() + k.slice(1)]), S.card, v => S.card = v); [...c.children].forEach((b, i) => { const k = Object.values(CARDS)[i]; b.style.borderLeft = '18px solid ' + k[0]; }); return c; }],
       ['Saved posts', 'collections folders', link('Collections', 'Sort your saved posts into folders', openCols)],
       ['The first questions', 'start setup welcome', link('Ask the 4 questions again', 'Look, text size, what you like, your city', () => welcome())],
-      ['Reset', 'default settings all original', () => { const d = el('div'); row(d, 'Put all settings back', 'Your photos, saved posts, own topics, own channels, own Instagram pages, city, habits and progress stay', resetSheet, 'bad'); return d; }],
+      ['Reset', 'default settings all original', () => { const d = el('div'); row(d, 'Put all settings back', 'Your photos, saved posts, own topics, own channels, city, habits and progress stay', resetSheet, 'bad'); return d; }],
     ]],
     ...(typeof canUpdate !== 'undefined' && canUpdate ? [['Updates', 'down', newer ? `Version ${newer.name} is here` : 'New versions of the app', [
       ['New version', 'update check download apk', updateRow],
@@ -313,7 +315,7 @@ function section(k) {
 function resetSheet() {
   onClose = null; const s = sheet('Put all settings back to how they were at the start?');
   row(s, 'Reset settings', '', () => {
-    closeLayer(); const mine = { topics: S.topics, channels: S.channels, instaPages: S.instaPages, instaPosts: S.instaPosts }; for (const k of Object.keys(S)) delete S[k];
+    closeLayer(); const mine = { topics: S.topics, channels: S.channels }; for (const k of Object.keys(S)) delete S[k];
     Object.assign(S, DEFAULTS(), mine, { v2: true, theme: (N ? N.systemDark() : matchMedia('(prefers-color-scheme:dark)').matches) ? 'dark' : 'light' }); saveSettings();
     bag = []; plan(); if (N && N.setExtras) { N.setExtras('', 0); N.setDaily(false, 420); }
     awake(); theme(); reFonts(); drawNav(); drawStories(); drawPrayer(); requeue(() => false); toast('All settings are back to the start');

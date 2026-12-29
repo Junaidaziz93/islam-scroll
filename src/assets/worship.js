@@ -278,4 +278,4 @@ function plan(ask) {
 window.onPlan = ok => { if (!ok) toast('To get this reminder, allow notifications for this app in the phone settings.'); };
 /* A tap on a reminder opens its page. */
 const FROM_NOTE = { days: () => openDays(), durood: () => openDurood(), give: () => openGive(), night: () => openNight(), leave: () => openLeave(), fastdua: () => listPage(openDays, 'Duas of fasting', { d: [83, 84, 85] }) };
-window.onOpened = () => { const k = N && N.opened ? N.opened() : ''; if (k.startsWith('share:')) return openShared(k.slice(6)); if (FROM_NOTE[k]) { onClose = null; FROM_NOTE[k](); } };
+window.onOpened = () => { const k = N && N.opened ? N.opened() : ''; if (FROM_NOTE[k]) { onClose = null; FROM_NOTE[k](); } };

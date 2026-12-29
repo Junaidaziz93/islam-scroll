@@ -66,6 +66,7 @@ const SCENES = {
       <g class="trav"><g class="step">${person(0, 0, 1.15, '#e9e2d0')}</g></g>`,
     go(q, p, k) { all(q, '.lp').forEach(x => x.classList.toggle('in', +x.dataset.i < k)); const r = ROAD[Math.max(0, k - 1)]; q.querySelector('.trav').style.transform = `translate(${r[0]}px,${r[1] + 6}px) scale(${r[2]})`; q.querySelector('.win').style.opacity = p < 1 ? .18 : 1; q.querySelector('.day').style.opacity = Math.max(0, p * 2 - 1) * .85; } },
 };
+const sceneArt = k => typeof SCENES[k].s === 'function' ? SCENES[k].s() : SCENES[k].s;
 /* Ids inside a picture are made different in every copy, because several can be on one page. */
 let sceneCopies = 0;
 const sceneKeys = () => { const l = Object.keys(SCENES).filter(k => !S.sceneOff.includes(k)); return l.length ? l : Object.keys(SCENES); };
@@ -87,7 +88,7 @@ KINDS.scene = (p, post) => {
   const goal = S.sceneGoal, box = el('div', 'sc'), pic = el('div', 'scp'), num = el('b', '', '0'), bar = el('i'), left = el('small', '', 'of ' + goal), foot = el('div', 'scf'), tap = el('button', 'sct');
   tap.setAttribute('aria-label', 'Count one'); let n = 0, k = p.scene, svgEl;
   const draw = () => {
-    const c = ++sceneCopies, s = SCENES[k].s.replace(/id="(\w+)"/g, `id="$1_${c}"`).replace(/url\(#(\w+)\)/g, `url(#$1_${c})`), t = document.createElement('template');
+    const c = ++sceneCopies, s = sceneArt(k).replace(/id="(\w+)"/g, `id="$1_${c}"`).replace(/url\(#(\w+)\)/g, `url(#$1_${c})`), t = document.createElement('template');
     t.innerHTML = `<svg viewBox="0 0 360 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}<g class="drops"></g></svg>`; svgEl = t.content.firstChild; pic.replaceChildren(svgEl); look();
   };
   const look = () => {
@@ -113,5 +114,6 @@ function openScenes() {
   const count = () => total.textContent = `Scenes completed: ${scenesDone.done}. A scene only shows your count; it does not stand for a reward.`;
   const chips = (box, l, key) => box.replaceChildren(...l.map(([v, t]) => { const b = el('button', 'chip' + (at[key] === v ? ' on' : ''), t); b.onclick = () => { at[key] = v; box.querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); show(); }; return b; }));
   const start = () => { place.replaceChildren(el('i', 'spin')); dhikrList().then(l => { chips(said, l.map(x => [x.id, clean(x.arabic)]), 'd'); show(); }, () => show()); };
-  chips(which, sceneKeys().map(k => [k, SCENES[k].n]), 'k'); F.append(place, el('h3', 'sec', 'Scene'), which, el('h3', 'sec', 'Dhikr'), said, total); place.addEventListener('click', () => setTimeout(count)); count(); start();
+  const groups = el('div', 'opts pdx'), group = n => { groups.replaceChildren(...SCENE_GROUPS.filter(x => sceneKeys().some(k => SCENES[k].g === x)).map(x => { const b = el('button', 'chip' + (x === n ? ' on' : ''), x); b.onclick = () => group(x); return b; })); chips(which, sceneKeys().filter(k => SCENES[k].g === n).map(k => [k, SCENES[k].n]), 'k'); };
+  group(SCENES[at.k].g); F.append(place, el('h3', 'sec', 'Scene'), groups, el('div', 'gap8'), which, el('h3', 'sec', 'Dhikr'), said, total); place.addEventListener('click', () => setTimeout(count)); count(); start();
 }

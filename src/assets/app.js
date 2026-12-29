@@ -8,7 +8,6 @@ function el(tag, cls, ...kids) {
   return e;
 }
 const IC = {
-  insta: '<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.600"/><path d="M16.500 7.500h.100"/>',
   down: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
   drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11Z"/>',
   grip: '<path d="M5 8.500h14M5 12h14M5 15.500h14"/>',
@@ -36,7 +35,7 @@ const setIcon = (b, n) => b.replaceChildren(svg(n));
 /* ---------- stored state ---------- */
 const old = load('settings', {});
 /* Every setting as it is at the start; Reset puts these back. */
-const DEFAULTS = () => ({ prayBar: true, quran: true, hadith: true, dua: true, time: true, video: true, remind: true, seerah: true, word: true, order: true, tasbih: true, scene: true, insta: true, instaPages: [], instaPosts: [], instaOff: [], instaOn: [], sceneOff: [], sceneDhikrOff: [], sceneGoal: 33, updates: true, actions: true, daily: 10,
+const DEFAULTS = () => ({ prayBar: true, quran: true, hadith: true, dua: true, time: true, video: true, remind: true, seerah: true, word: true, order: true, tasbih: true, scene: true, sceneOff: [], sceneDhikrOff: [], sceneGoal: 33, updates: true, actions: true, daily: 10,
   photoEvery: 4, autoCrop: true, tr: 'israr', arSize: old.size || 1, urSize: old.size || 1, arFont: 'scheherazade', urFont: 'nastaliq', hijri: /Karachi|Kolkata|Calcutta|Dhaka/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? -1 : 0,
   amount: {}, hideBooks: [], offChannels: [], longHadith: true, hadithAr: true, circles: [], circlesOff: [], topics: [], channels: [], durood: true, sunnah: true, duroodGoal: 100, duroodFriday: 300, duroodNote: false, duroodAt: 600, friday: true, ramadan: true, kahfNote: false, kahfAt: 540, suhoorNote: 0, iftarNote: false,
   fasts: [], fastAt: 1200, giveNote: false, giveDays: [5], giveAt: 660, nightNote: false, nightAt: 1320, nightOff: [], occasionsOff: [], topicsOff: [], topicMix: false, storyAyahs: 3, colors: 'mixed', accent: 'green', paper: 'white', night: 'black', reciter: 'Alafasy_128kbps', tr2: '', autoplay: false, card: 'green', simple: false,
@@ -44,6 +43,7 @@ const DEFAULTS = () => ({ prayBar: true, quran: true, hadith: true, dua: true, t
 const S = Object.assign(DEFAULTS(), old);
 if (!old.v2) { S.v2 = true; S.tr = 'israr'; }
 if (!['light', 'dark', 'auto', 'phone'].includes(S.theme)) S.theme = (N ? N.systemDark() : matchMedia('(prefers-color-scheme:dark)').matches) ? 'dark' : 'light';
+for (const k of ['insta', 'instaPages', 'instaPosts', 'instaOff', 'instaOn']) delete S[k];      // left from 2.9
 const on = g => S[g];
 const saveSettings = () => store('settings', S);
 let seenList = load('seen', []);
@@ -94,7 +94,7 @@ const colorsOf = p => S.colors === 'theme' ? [mixed(accentNow()[1], '#000000', .
 const bg = p => { const c = colorsOf(p); return `linear-gradient(160deg,${c[0]},${c[1]})`; };
 const buzz = ms => { if (N && S.vibrate) N.buzz(ms); };
 function avatar(src) { const b = el('b', '', svg(SRC[src].ic)); b.style.background = `linear-gradient(160deg,${SRC[src].c[0]},${SRC[src].c[1]})`; return el('span', 'av', b); }
-const plain = p => p.kind === 'insta' ? igLink(p) : p.kind === 'video' ? p.title + '\nhttps://www.youtube.com/watch?v=' + p.v : [p.ar, p.ur, p.ur2, p.line, p.tr, p.ref && '— ' + p.ref].filter(Boolean).join('\n\n');
+const plain = p => p.kind === 'video' ? p.title + '\nhttps://www.youtube.com/watch?v=' + p.v : [p.ar, p.ur, p.ur2, p.line, p.tr, p.ref && '— ' + p.ref].filter(Boolean).join('\n\n');
 
 /* ---------- photos ---------- */
 let photos = [];
@@ -219,7 +219,7 @@ function toggle(kind, p, b, force) {
   if (kind === 'save') on ? toast('Removed from saved') : savedToast(p);
 }
 const shareText = p => { N ? N.share(plain(p)) : toast('Share'); };
-const share = p => p.kind === 'video' || p.kind === 'insta' ? shareText(p) : shareSheet(p);
+const share = p => p.kind === 'video' ? shareText(p) : shareSheet(p);
 function menu(p, node) {
   const sh = sheet('');
   const row = (t, f, c) => { const b = el('button', 'row ' + (c || ''), t); b.onclick = () => { closeLayer(); f(); }; sh.append(b); };
@@ -228,7 +228,6 @@ function menu(p, node) {
     row('Adjust crop', () => cropEditor(p.file, () => { document.querySelectorAll(`[data-post="${CSS.escape(p.id)}"].post`).forEach(x => x.replaceWith(postNode(p))); if (page === 'profile') drawProfile(); }));
     return row('Remove this photo', () => removePhoto(p, node), 'bad');
   }
-  if (p.kind === 'insta') { row('Open in Instagram', () => openInsta(p)); row('Copy link', () => { if (N) N.copy(plain(p)); toast('Copied'); }); row('Share', () => share(p)); return row(p.code ? 'Remove this post' : 'Do not show this page', () => instaRemove(p), 'bad'); }
   row('Copy text', () => { if (N) N.copy(plain(p)); toast('Copied'); });
   if (p.kind === 'video') row('Watch on YouTube', () => N && N.open('https://www.youtube.com/watch?v=' + p.v));
   if (p.kind !== 'tasbih' && p.kind !== 'scene') row('Save to a collection', () => collectSheet(p));
@@ -278,7 +277,7 @@ function postNode(p) {
   let last = 0, tap = 0;
   media.addEventListener('click', () => {
     const t = Date.now();
-    if (['tasbih', 'scene', 'video', 'insta'].includes(p.kind)) return;
+    if (['tasbih', 'scene', 'video'].includes(p.kind)) return;
     clearTimeout(tap);
     if (t - last < 320) { toggle('like', p, like, true); const h = el('div', 'pop', svg('heart')); media.append(h); setTimeout(() => h.remove(), 800); last = 0; } else { last = t; if (p.q) tap = setTimeout(() => openAyah(p), 340); }
   });
@@ -286,7 +285,7 @@ function postNode(p) {
   if (!p.img) left.append(btn('share', 'Share', () => share(p)));
   if (p.audio) { auB = btn('play', 'Play recitation', () => auToggle(p, auB), 'play'); left.append(auB); }
   n.append(media, el('div', 'acts', left, dots, el('div', '', save)));
-  n.classList.toggle('bare', !p.img && !p.kind); if (['tasbih', 'scene', 'insta'].includes(p.kind)) save.hidden = like.hidden = true;
+  n.classList.toggle('bare', !p.img && !p.kind); if (p.kind === 'tasbih' || p.kind === 'scene') save.hidden = like.hidden = true;
   const cap = el('div', 'cap');
   if (p.kind === 'video') cap.append(el('p', 'vt', p.title));
   if (p.q) { const b = el('button', 'taf', 'Tafseer: Dr Israr Ahmed'); b.onclick = () => openTafseer(p); cap.append(b); }
@@ -384,14 +383,17 @@ function insertTop(p) {
 }
 async function more(n = 4) {
   if (loading) return; loading = true;
-  const run = moodRun;
-  for (let i = 0; i < n; i++) { const p = await nextPost(); if (run !== moodRun) { if (p && !p.mood) queue.unshift(p); break; } if (!p) break; $('#feed').append(postNode(p)); }
+  const run = moodRun; let got = 0;
+  for (let i = 0; i < n; i++) { const p = await nextPost(); if (run !== moodRun) { if (p && !p.mood) queue.unshift(p); break; } if (!p) break; got++; $('#feed').append(postNode(p)); }
   loading = false;
   if (run !== moodRun) return more();
   if ($('#feed').children.length < 3 && Date.now() < retryAt) setTimeout(more, retryAt - Date.now() + 200);
+  else if (page === 'home' && endNear()) setTimeout(() => { if (page === 'home' && endNear()) more(); }, got ? 60 : Math.max(4000, retryAt - Date.now() + 200));
 }
+/* The observer below only tells when the end of the feed comes near, not that it still is: after a few short posts nothing would load any more. */
+const endNear = () => { const r = $('#more').getBoundingClientRect(); return !document.hidden && r.height > 0 && r.top < innerHeight + 1200; };
 new IntersectionObserver(e => { if (e[0].isIntersecting && page === 'home') more(); }, { rootMargin: '1200px' }).observe($('#more'));
-document.addEventListener('visibilitychange', () => { if (document.hidden) { store('seen', seenList); store('last', recentPosts); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { store('seen', seenList); store('last', recentPosts); } else if (page === 'home' && endNear()) more(); });
 /* Like Instagram: a refresh replaces the whole feed with new posts, starting with three different kinds, each time others. */
 let refreshing = null;
 const fresh = g => { const i = queue.findIndex(p => p.g === g); return i < 0 ? fetchFrom(pick(sourcesOf(g))).catch(() => fetchFrom(pick(sourcesOf(g)))) : Promise.resolve(queue.splice(i, 1)[0]); };
