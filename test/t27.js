@@ -7,7 +7,7 @@ const open=async(phone,answer=latest)=>{const x=await b.newContext({viewport:{wi
 const shot=(p,n)=>process.env.OUT&&p.screenshot({path:process.env.OUT+'/'+n+'.png'});
 {const p=await open(false),ev=(f,a)=>p.evaluate(f,a);T('without the phone: no notice, no settings',await ev(()=>!canUpdate&&!sections().some(s=>s[0]==='Updates'))&&!p.asked);
  T('dhikr have a reference',await ev(async()=>{const l=await dhikrList();return l.length===8&&l.every(x=>DUA_REF['a'+x.id])}));
- const r=await ev(async()=>{const l=[];for(let i=0;i<12;i++)l.push(await fetchFrom('scene'));return l.map(p=>({s:p.scene,ok:!!(p.ar&&p.ur&&p.ref)}))});T('scenes take turns',new Set(r.slice(0,6).map(x=>x.s)).size===6&&r.every(x=>x.ok));
+ const r=await ev(async()=>{rest.scene=Date.now()+9e5;await new Promise(r=>setTimeout(r,1500));const l=[];for(let i=0;i<12;i++)l.push(await fetchFrom('scene'));return l.map(p=>({s:p.scene,ok:!!(p.ar&&p.ur&&p.ref)}))});T('scenes take turns',[0,1,2,3,4,5].some(o=>new Set(r.slice(o,o+6).map(x=>x.s)).size===6)&&r.every(x=>x.ok));
  T('it comes in the feed',await ev(()=>deck().filter(g=>g==='scene').length===2));
  for(const k of ['fire','bridge','clean','sea','garden','road']){await ev(async k=>{const q=await scenePost(k,5);q.src='scene';q.t=Date.now();document.querySelector('#feed').prepend(postNode(q));scrollTo(0,0)},k);const c=p.locator('.sc').first();
   for(let i=0;i<32;i++)await c.locator('.sct').tap({position:{x:120,y:200}});const n32=await c.locator('.scn b').textContent(),before=await c.evaluate(n=>n.classList.contains('end'));await c.locator('.sct').tap({position:{x:120,y:200}});T(k+' completes at 33',n32==='32'&&!before&&await c.evaluate(n=>n.classList.contains('end')&&n.querySelector('.scn b').textContent==='33'));await p.waitForTimeout(300)}

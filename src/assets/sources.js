@@ -354,6 +354,7 @@ const SRC = {
   jannah: { n: 'Jannah', g: 'remind', ic: 'star', c: ['#4c7a3a', '#26452a'], f: () => fromTopic('jannah') },
   seerah: { n: 'Seerah & Companions', g: 'seerah', ic: 'scroll', c: ['#7a5230', '#3f2a1c'], f: seerah },
   word: { n: 'Quranic Arabic', g: 'word', ic: 'letter', c: ['#25527a', '#142c4c'], f: word },
+  insta: { n: 'Instagram', g: 'insta', ic: 'insta', c: ['#8a3a6b', '#3c1a4a'], f: () => instaPost() },
   scene: { n: 'Dhikr Scenes', g: 'scene', ic: 'drop', c: ['#2a6f86', '#143a4a'], f: () => scenePost() },
   tasbih: { n: 'Tasbih', g: 'tasbih', ic: 'star', c: ['#246b54', '#12382f'], f: tasbih },
   video: { n: 'Videos', g: 'video', ic: 'play', c: ['#7d1f2b', '#3b1018'], f: () => Math.random() < S.seerahShorts ? seerahShort().catch(() => video()) : video() },
@@ -374,10 +375,10 @@ SRC.photo = { n: 'My Photos', g: 'photo', ic: 'image', c: ['#555', '#222'] };
 const GROUPS = {
   quran: ['quran'], hadith: ['bukhari', 'bukhari', 'muslim', 'muslim', 'tirmidhi', 'abudawud', 'nasai', 'ibnmajah', 'malik', 'selected', 'selected'],
   dua: ['qdua', 'qdua', 'masnoon', 'masnoon', 'daily', 'daily', 'zikr'],
-  durood: ['durood'], sunnah: ['sunnah'], advice: ['advice'], time: ['time'], video: ['video'], remind: ['remind', 'remind', 'mercy', 'jannah'], seerah: ['seerah'], word: ['word'], order: ['order'], tasbih: ['tasbih'], scene: ['scene'],
+  durood: ['durood'], sunnah: ['sunnah'], advice: ['advice'], time: ['time'], video: ['video'], remind: ['remind', 'remind', 'mercy', 'jannah'], seerah: ['seerah'], word: ['word'], order: ['order'], tasbih: ['tasbih'], scene: ['scene'], insta: ['insta'],
 };
 /* How often each kind comes in one round. Shorts come often, but at most one after every three other posts. */
-const MIX = { quran: 4, hadith: 4, dua: 4, durood: 3, sunnah: 3, advice: 2, video: 8, remind: 3, order: 3, time: 2, word: 2, seerah: 2, tasbih: 1, scene: 2 };
+const MIX = { quran: 4, hadith: 4, dua: 4, durood: 3, sunnah: 3, advice: 2, video: 8, remind: 3, order: 3, time: 2, word: 2, seerah: 2, tasbih: 1, scene: 2, insta: 4 };
 const DECK = Object.keys(MIX).flatMap(g => Array(MIX[g]).fill(g));
 const CORE = ['quran', 'hadith', 'dua'];
 /* What a group draws from, without the books that are switched off. */
@@ -407,7 +408,7 @@ async function fetchFrom(key) {
     const p = await SRC[key].f();
     if (!p.kind && (!p.ur || !p.ar && !p.h && SRC[key].g !== 'hadith')) continue;
     if (!p.again && seen.has(p.id) && i < 2) continue;
-    if (p.again && p.kind !== 'word' && p.kind !== 'order' && key !== 'durood' && key !== 'scene' && lately.includes(p.id)) { remember(p); if (i < 2) continue; if (timed) break; }
+    if (p.again && p.kind !== 'word' && p.kind !== 'order' && key !== 'durood' && key !== 'scene' && key !== 'insta' && lately.includes(p.id)) { remember(p); if (i < 2) continue; if (timed) break; }
     lately.push(p.id); if (lately.length > 150) lately.shift();
     p.src = key; p.t = Date.now();
     if (!p.kind && !p.act && /^(hadith|dua|remind|seerah)$/.test(SRC[key].g) && !rnd(5)) p.act = 1 + rnd(ACTIONS.length);

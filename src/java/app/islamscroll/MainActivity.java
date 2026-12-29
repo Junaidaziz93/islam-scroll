@@ -160,6 +160,10 @@ public class MainActivity extends Activity {
     }
 
     static String wanted(Intent i) {
+        if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {          // a link shared from another app
+            String t = i.getStringExtra(Intent.EXTRA_TEXT);
+            return t == null ? "" : "share:" + t.substring(0, Math.min(t.length(), 600));
+        }
         String s = i == null ? null : i.getStringExtra("open");
         return s == null ? "" : s;
     }
@@ -571,7 +575,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void open(final String url) {
-            if (!url.startsWith("https://www.youtube.com/")) return;
+            if (!url.startsWith("https://www.youtube.com/") && !url.startsWith("https://www.instagram.com/")) return;
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (RuntimeException e) { /* nothing on the phone opens links */ }
@@ -767,7 +771,10 @@ public class MainActivity extends Activity {
         @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             if (!r.isForMainFrame()) return false;          // the embedded player
             if (HOST.equals(r.getUrl().getHost())) return false;
-            new Bridge().open(r.getUrl().toString());       // "Watch on YouTube" inside the player
+            Uri u = r.getUrl();
+            if ("www.instagram.com".equals(u.getHost()) && u.getPath() != null && u.getPath().matches("/(p|reel|tv)/[\\w-]{5,40}/?"))
+                v.evaluateJavascript("onInsta('https://www.instagram.com" + u.getPath() + "')", null);     // shown whole inside the app
+            else new Bridge().open(u.toString());            // "Watch on YouTube" inside the player
             return true;
         }
 

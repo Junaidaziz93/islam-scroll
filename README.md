@@ -39,8 +39,10 @@ Raise `versionCode` in `src/AndroidManifest.xml` for each release. The signing k
 
 Videos are YouTube Shorts only, read from the Shorts page of each channel in `topics.js` and of the channels the user adds.
 
+Instagram (`insta.js`) is shown only in Instagram's own frames for other sites: the card of a page with its newest posts, and single posts, without a login. The app reads and keeps nothing from them. It can judge a page only by its name; the user confirms the rest after looking at it. Links shared from the Instagram app open the page for adding.
+
 ## Tests
-`node test/srv.js` serves the app on port 8123 with sample answers (`LIVE=1` uses the real services, `NOYT=1` and `NOQC=1` switch YouTube and Quran.com off); then run `test/t10.js` to `test/t27.js` (t11, t17, t20, t26 and t27 need `LIVE=1`). `test/shell/` holds the Android tests; `R` and the Android 12+ calls need stubs there, because Robolectric 3.8 has an older Android.
+`node test/srv.js` serves the app on port 8123 with sample answers (`LIVE=1` uses the real services, `NOYT=1` and `NOQC=1` switch YouTube and Quran.com off); then run `test/t10.js` to `test/t28.js` (t11, t17, t20, t26 and t27 need `LIVE=1`). `test/shell/` holds the Android tests; `R` and the Android 12+ calls need stubs there, because Robolectric 3.8 has an older Android.
 
 ## Credits
 Content, downloaded while the app runs: fawazahmed0/quran-api, fawazahmed0/hadith-api, Quran.com API, spa5k/tafsir_api (Dr Israr Ahmed, Bayan-ul-Quran), HadeethEnc.com, anno143/Daily-Dhikr-Adhkar-JSON-Dataset, QuranicWords, EveryAyah.com (reciters, and the Urdu voice of Shamshad Ali Khan), YouTube's own player.
