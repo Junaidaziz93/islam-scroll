@@ -157,11 +157,17 @@ function sections() {
   const n = notifyItems(), link = (t, small, fn) => () => { const d = el('div'); row(d, t, small, () => leaveTo(fn)); return d; };
   const names = [...new Set(allChannels().map(c => c.n))];
   return [
-    ['Look', 'sun', 'Dark, colours, circles, buttons', [
-      ['Appearance', 'theme dark light night automatic maghrib fajr', () => choice([['light', 'Light'], ['dark', 'Dark'], ['auto', 'Dark from Maghrib to Fajr']], S.theme, v => { S.theme = v; theme(); })],
-      ['Colours of posts', 'color background green blue plain', () => choice([['mixed', 'Mixed'], ['green', 'Green'], ['blue', 'Blue'], ['plain', 'Plain']], S.colors, v => { S.colors = v; redraw(); $('#grid').replaceChildren(); })],
+    ['Theme', 'moon', THEMES.length + ' themes, light or dark, your own colours', [
+      ['Choose a theme', 'colours ready made ' + THEMES.map(t => t[0]).join(' '), link('All ' + THEMES.length + ' themes', 'Now: ' + themeName(), () => themesPage(() => sectionOf('Theme')))],
+      ['Appearance', 'theme dark light night automatic maghrib fajr phone system', () => choice([['light', 'Light'], ['dark', 'Dark'], ['phone', 'Same as the phone'], ['auto', 'Dark from Maghrib to Fajr']], S.theme, v => { S.theme = v; theme(); })],
+      ['Colour of the app', 'theme accent buttons links', () => swatches(ACCENTS, S.accent, v => { S.accent = v; theme(); })],
+      ['Background when it is light', 'theme white paper cream grey', () => swatches(PAPERS, S.paper, v => { S.paper = v; theme(); })],
+      ['Background when it is dark', 'theme black grey navy blue night', () => swatches(NIGHTS, S.night, v => { S.night = v; theme(); })],
+      ['Colours of posts', 'color background green blue plain', () => choice([['mixed', 'Mixed'], ['theme', 'Like the theme'], ['green', 'Green'], ['blue', 'Blue'], ['plain', 'Plain']], S.colors, v => { S.colors = v; redraw(); $('#grid').replaceChildren(); })],
+    ]],
+    ['Look', 'sun', 'Circles, buttons, simple feed', [
       ['Simple feed', 'hide like share save buttons only text', () => el('div', '', onOff('simple', fonts), el('p', 'note', 'Only the text and its reference. Save, share and the rest stay under the three dots.'))],
-      ['Circles at the top', 'stories order hide show add topic own new', link('Choose circles and their order', 'Add your own topic, hide, move', () => circlesPage(() => section(0)))],
+      ['Circles at the top', 'stories order hide show add topic own new', link('Choose circles and their order', 'Add your own topic, hide, move', () => circlesPage(() => sectionOf('Look')))],
       ['Buttons at the bottom', 'navigation order home explore profile', () => orderList([...S.nav], k => NAV.find(x => x[0] === k)[2], null, l => { S.nav = [...l]; saveSettings(); drawNav(); })],
       ['Prayer time on home screen', 'hide show line', () => choice([[true, 'Show'], [false, 'Hide']], S.prayBar, v => { S.prayBar = v; drawPrayer(); })],
     ]],

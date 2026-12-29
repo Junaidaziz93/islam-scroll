@@ -750,10 +750,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public boolean systemDark() { return MainActivity.this.systemDark(); }
 
-        @JavascriptInterface public void bars(final boolean dark) {
+        @JavascriptInterface public void bars(boolean dark) { barsOf(dark ? "#000000" : "#ffffff", dark); }
+
+        /** The bars of the phone take the colour of the theme. */
+        @JavascriptInterface public void barsOf(final String colour, final boolean dark) {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
                     int c = dark ? Color.BLACK : Color.WHITE, flags = 0;
+                    try { c = Color.parseColor(colour); } catch (RuntimeException e) { /* black or white */ }
                     if (!dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
                     if (!dark && Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
                     getWindow().getDecorView().setSystemUiVisibility(flags);

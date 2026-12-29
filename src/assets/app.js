@@ -39,11 +39,11 @@ const old = load('settings', {});
 const DEFAULTS = () => ({ prayBar: true, quran: true, hadith: true, dua: true, time: true, video: true, remind: true, seerah: true, word: true, order: true, tasbih: true, scene: true, insta: true, instaPages: [], instaPosts: [], instaOff: [], instaOn: [], sceneOff: [], sceneDhikrOff: [], sceneGoal: 33, updates: true, actions: true, daily: 10,
   photoEvery: 4, autoCrop: true, tr: 'israr', arSize: old.size || 1, urSize: old.size || 1, arFont: 'scheherazade', urFont: 'nastaliq', hijri: /Karachi|Kolkata|Calcutta|Dhaka/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? -1 : 0,
   amount: {}, hideBooks: [], offChannels: [], longHadith: true, hadithAr: true, circles: [], circlesOff: [], topics: [], channels: [], durood: true, sunnah: true, duroodGoal: 100, duroodFriday: 300, duroodNote: false, duroodAt: 600, friday: true, ramadan: true, kahfNote: false, kahfAt: 540, suhoorNote: 0, iftarNote: false,
-  fasts: [], fastAt: 1200, giveNote: false, giveDays: [5], giveAt: 660, nightNote: false, nightAt: 1320, nightOff: [], occasionsOff: [], topicsOff: [], topicMix: false, storyAyahs: 3, colors: 'mixed', reciter: 'Alafasy_128kbps', tr2: '', autoplay: false, card: 'green', simple: false,
+  fasts: [], fastAt: 1200, giveNote: false, giveDays: [5], giveAt: 660, nightNote: false, nightAt: 1320, nightOff: [], occasionsOff: [], topicsOff: [], topicMix: false, storyAyahs: 3, colors: 'mixed', accent: 'green', paper: 'white', night: 'black', reciter: 'Alafasy_128kbps', tr2: '', autoplay: false, card: 'green', simple: false,
   gap: 1, bold: false, tapAyah: 'tafseer', morning: [4, 12], evening: [15, 21], tbGoal: 0, vibrate: true, awake: false, rest: 0, nav: ['home', 'explore', 'shorts', 'add', 'profile'], reels: true, reelOff: [], reelSound: true, reelNext: false, seerahShorts: .3, advice: true, taleVoice: 'ur', taleRate: 1, taleArabic: false, taleFollow: true, taleNext: false, helpOff: [], leaveNote: false, leaveAt: 1260 });
 const S = Object.assign(DEFAULTS(), old);
 if (!old.v2) { S.v2 = true; S.tr = 'israr'; }
-if (!['light', 'dark', 'auto'].includes(S.theme)) S.theme = (N ? N.systemDark() : matchMedia('(prefers-color-scheme:dark)').matches) ? 'dark' : 'light';
+if (!['light', 'dark', 'auto', 'phone'].includes(S.theme)) S.theme = (N ? N.systemDark() : matchMedia('(prefers-color-scheme:dark)').matches) ? 'dark' : 'light';
 const on = g => S[g];
 const saveSettings = () => store('settings', S);
 let seenList = load('seen', []);
@@ -90,7 +90,7 @@ function ago(t) {
 }
 /* Colours of the posts: each kind its own, or one for all. */
 const COLORS = { green: ['#0b5d4a', '#0a3532'], blue: ['#1d4b7a', '#12284a'], plain: ['#2b2f2d', '#2b2f2d'] };
-const colorsOf = p => COLORS[S.colors] || SRC[p.src].c;
+const colorsOf = p => S.colors === 'theme' ? [mixed(accentNow()[1], '#000000', .1), mixed(accentNow()[1], '#000000', .5)] : COLORS[S.colors] || SRC[p.src].c;
 const bg = p => { const c = colorsOf(p); return `linear-gradient(160deg,${c[0]},${c[1]})`; };
 const buzz = ms => { if (N && S.vibrate) N.buzz(ms); };
 function avatar(src) { const b = el('b', '', svg(SRC[src].ic)); b.style.background = `linear-gradient(160deg,${SRC[src].c[0]},${SRC[src].c[1]})`; return el('span', 'av', b); }
@@ -512,10 +512,6 @@ const _postNode = postNode;
 postNode = function (p) { const n = _postNode(p); postOf.set(n, p); if (ONE_AT_A_TIME[p.src]) readWatch.observe(n); return n; };
 function redraw() { fonts(); document.querySelectorAll('#feed .post').forEach(n => n.replaceWith(postNode(postOf.get(n)))); }
 let rw = innerWidth; addEventListener('resize', () => { if (innerWidth !== rw) { rw = innerWidth; redraw(); } });
-function theme() {
-  const t = page === 'shorts' ? 'dark' : S.theme === 'auto' ? isNight() ? 'dark' : 'light' : S.theme, d = document.documentElement.dataset;
-  if (d.theme !== t) { d.theme = t; if (N) N.bars(t === 'dark'); }
-}
 /* From Maghrib to Fajr. Without a city: from 6 in the evening to 5 in the morning. */
 function isNight(now = Date.now()) {
   const t = P.days && P.days[0], h = new Date(now).getHours();

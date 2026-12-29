@@ -170,7 +170,7 @@ sections = function () {
   return sectionsOfApp().map(([t, icon, small, items]) => {
     items = items.filter(x => !NOT_HERE.includes(x[0])).map(x => [x[0].replace('Circles at the top', 'Read and learn: order and choice').replace('Prayer time on home screen', 'Prayer times on the home page'), ...x.slice(1)]);
     if (['Prayer and reminders', 'Durood', 'Special days and fasts'].includes(t)) items = [['', 'notification', () => el('p', 'note', WEB_NOTE)], ...items];
-    return [t, icon, t === 'Videos' ? 'Channels, topics, sound, play by itself' : t === 'Look' ? 'Dark, colours, order of the home page' : small, items];
+    return [t, icon, t === 'Videos' ? 'Channels, topics, sound, play by itself' : t === 'Look' ? 'Order of the home page, simple feed' : small, items];
   });
 };
 /* The app speaks of circles at the top; here they are the links under "Read and learn". */

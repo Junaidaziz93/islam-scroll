@@ -23,4 +23,9 @@ public class InstaTest {
     a.new Client().shouldOverrideUrlLoading(a.web, to("https://www.instagram.com.evil.example/p/DAbc123/", true)); org.robolectric.shadows.ShadowLooper.runUiThreadTasks(); assertNull(Shadows.shadowOf(a).getNextStartedActivity());
     a.new Client().shouldOverrideUrlLoading(a.web, to("https://www.instagram.com/p/x');alert('1/", true)); assertFalse(String.valueOf(Shadows.shadowOf(a.web).getLastEvaluatedJavascript()).contains("alert"));
   }
+  @Test public void barsTakeTheTheme() {
+    a.new Bridge().barsOf("#032a1f", true); org.robolectric.shadows.ShadowLooper.runUiThreadTasks(); assertEquals(0xff032a1f, a.getWindow().getStatusBarColor()); assertEquals(0xff032a1f, a.getWindow().getNavigationBarColor());
+    a.new Bridge().barsOf("nonsense", false); org.robolectric.shadows.ShadowLooper.runUiThreadTasks(); assertEquals(0xffffffff, a.getWindow().getStatusBarColor());
+    a.new Bridge().bars(true); org.robolectric.shadows.ShadowLooper.runUiThreadTasks(); assertEquals(0xff000000, a.getWindow().getStatusBarColor());
+  }
 }
